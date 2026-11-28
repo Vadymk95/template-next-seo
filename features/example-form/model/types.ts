@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import type { z } from '@/shared/lib/zod';
 
 import type { exampleFormSchema } from './schema';
 

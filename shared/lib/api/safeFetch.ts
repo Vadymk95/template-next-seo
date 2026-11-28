@@ -19,7 +19,7 @@
  * "External data is parsed at the boundary with Zod".
  */
 
-import type { z } from 'zod';
+import type { z } from '@/shared/lib/zod';
 
 /**
  * Thrown when a `fetch` response cannot be parsed by the supplied Zod schema.

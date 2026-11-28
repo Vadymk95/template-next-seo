@@ -2,11 +2,11 @@
 
 import { hasLocale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
-import { z } from 'zod';
 
 import { exampleFormSchema } from '@/features/example-form/model/schema';
 import { routing } from '@/i18n/routing';
 import { logger } from '@/shared/lib/logger';
+import { z } from '@/shared/lib/zod';
 
 /**
  * Runtime contract for the value this Server Action returns to the client.

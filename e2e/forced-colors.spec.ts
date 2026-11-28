@@ -6,9 +6,9 @@ import { expect, test } from '@playwright/test';
  * silently stops working: the indicator is a `ring-*`, which is a `box-shadow`, and `forced-colors`
  * suppresses box-shadows outright.
  *
- * Committed rather than measured once by hand. The class contract is pinned in
- * `src/components/ui/focus-indicator.test.tsx`, but jsdom cannot evaluate a media query, so only a
- * browser can answer whether anything is actually painted.
+ * Committed rather than measured once by hand. No unit test pins the focus-ring classes, and jsdom
+ * cannot evaluate a media query anyway, so only a browser can answer whether anything is actually
+ * painted.
  *
  * Chromium only, deliberately: `emulateMedia({ forcedColors })` is a Chromium capability in Playwright,
  * and the classes under test are engine-independent CSS. If a future Playwright supports it elsewhere,

@@ -28,7 +28,7 @@ export default defineConfig({
     // server, which this project does not start. Without this the specs are
     // collected here too and run against the production server — and they can
     // PASS in that wrong mode, which makes the Turbopack coverage an illusion.
-    testIgnore: ['dev/**', '**/*.test.ts'],
+    testIgnore: ['dev/**', '**/*.test.{ts,tsx}'],
     fullyParallel: true,
     // A forgotten `.only` must fail the local gate too, not only CI.
     forbidOnly: isCI || isProdServer,

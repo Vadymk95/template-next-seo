@@ -576,3 +576,52 @@ describe('state derived from other state is computed during render', { timeout: 
         });
     });
 });
+
+// Every module takes `z` from `shared/lib/zod.ts`, which turns zod's JIT off before any schema is built:
+// a direct `zod` import elsewhere is a lint error, and that one module is the only exception. Run
+// through the real config's resolved options, as the magic-number cases above.
+describe('zod comes from one module', { timeout: 60_000 }, () => {
+    const eslint = new ESLint({ cwd: process.cwd() });
+    const RULE = 'no-restricted-imports';
+
+    const restricted = async (code, filePath) => {
+        const { rules } = await eslint.calculateConfigForFile(filePath);
+        return new Linter().verify(
+            code,
+            [
+                {
+                    files: ['**/*.ts'],
+                    languageOptions: { parser: tseslint.parser, sourceType: 'module' },
+                    rules: { [RULE]: rules[RULE] }
+                }
+            ],
+            { filename: filePath }
+        );
+    };
+
+    it.each([
+        "import { z } from 'zod';\n",
+        "import type { z } from 'zod';\n",
+        "import { z } from 'zod/v4';\n"
+    ])('refuses `%s` in an app file', async (code) => {
+        const found = await restricted(code, 'features/example-form/model/schema.ts');
+
+        expect(found).toHaveLength(1);
+        expect(found[0].message).toContain('@/shared/lib/zod');
+    });
+
+    it('accepts the import from the shared module', async () => {
+        const found = await restricted(
+            "import { z } from '@/shared/lib/zod';\n",
+            'features/example-form/model/schema.ts'
+        );
+
+        expect(found).toEqual([]);
+    });
+
+    it('accepts the direct import in the shared module itself', async () => {
+        const found = await restricted("import { z } from 'zod';\n", 'shared/lib/zod.ts');
+
+        expect(found).toEqual([]);
+    });
+});

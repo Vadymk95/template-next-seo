@@ -40,7 +40,7 @@ The template ships a Zod boundary around `fetch` (`shared/lib/api/safeFetch.ts`)
 // features/posts/api/getPosts.ts (fork-created)
 import 'server-only';
 
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 
 import { safeFetch } from '@/shared/lib/api/safeFetch';
 import { getUpstreamUrl } from '@/shared/lib/serverEnv'; // the fork-created accessor from 1a
@@ -204,7 +204,7 @@ import 'server-only';
 
 import { jwtVerify, SignJWT } from 'jose';
 import { cookies } from 'next/headers';
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 
 import { getSessionSecret } from '@/shared/lib/serverEnv'; // the fork-created accessor from 1a
 
