@@ -5,8 +5,7 @@
     "type": "module",
     "sideEffects": [
         "**/*.css",
-        "**/globals.css",
-        "shared/lib/zod.ts"
+        "**/globals.css"
     ],
     "engines": {
         "node": ">=24.15.0",

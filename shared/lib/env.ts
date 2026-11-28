@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import { z } from 'zod';
 
 /**
  * Public env schema — strict in production to prevent silent SEO disasters.

@@ -305,7 +305,7 @@ export async function GET(): Promise<NextResponse> {
 // app/actions/example.ts
 'use server';
 
-import { z } from '@/shared/lib/zod';
+import { z } from 'zod';
 
 const schema = z.object({
     name: z.string().min(1)

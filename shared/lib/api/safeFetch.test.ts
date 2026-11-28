@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { z } from '@/shared/lib/zod';
+import { z } from 'zod';
 
 import { safeFetch, safeParseResponse, SchemaValidationError } from './safeFetch';
 

@@ -5,10 +5,10 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import type { Metric } from 'web-vitals';
+import { z } from 'zod';
 
 import { logger } from '@/shared/lib/logger';
 import { requireSameOrigin } from '@/shared/lib/requireSameOrigin';
-import { z } from '@/shared/lib/zod';
 
 // The beacon is a whole web-vitals Metric (app/WebVitalsReporter.tsx); its `entries`,
 // `navigationURL` and id carry page URLs and element data, and a client can post anything. Only

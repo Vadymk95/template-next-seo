@@ -34,19 +34,6 @@ const parentRelativeImportPatternGroup = {
         'Use the `@/` path alias instead of parent-relative imports (e.g. `@/features/...`, `@/public/...`).'
 };
 
-// `shared/lib/zod.ts` turns zod's JIT off, and zod reads that switch when the first object schema is
-// built. A module that imports `zod` itself can build a schema before that file has run; the
-// `new Function` probe then comes back, the shipped CSP blocks it and the browser reports it.
-const zodImportMessage =
-    "Import `z` from '@/shared/lib/zod', not from 'zod': that module turns zod's JIT off before any schema is built, and a direct import can run first (the shipped CSP has no 'unsafe-eval').";
-
-const reactFcImportBan = {
-    name: 'react',
-    importNames: ['FC'],
-    message:
-        "Use 'FunctionComponent' instead: const MyComponent: FunctionComponent<Props> = ({ ... }) => { ... }"
-};
-
 const reactRecommended = {
     ...pluginReact.configs.flat.recommended.rules,
     ...pluginReact.configs.flat['jsx-runtime'].rules,
@@ -223,11 +210,15 @@ export default defineConfig([
             'no-restricted-imports': [
                 'error',
                 {
-                    paths: [reactFcImportBan, { name: 'zod', message: zodImportMessage }],
-                    patterns: [
-                        parentRelativeImportPatternGroup,
-                        { group: ['zod/**'], message: zodImportMessage }
-                    ]
+                    paths: [
+                        {
+                            name: 'react',
+                            importNames: ['FC'],
+                            message:
+                                "Use 'FunctionComponent' instead: const MyComponent: FunctionComponent<Props> = ({ ... }) => { ... }"
+                        }
+                    ],
+                    patterns: [parentRelativeImportPatternGroup]
                 }
             ],
             ...reactRecommended,
@@ -296,17 +287,6 @@ export default defineConfig([
                     'ts-nocheck': true,
                     'ts-check': false
                 }
-            ]
-        }
-    },
-    // The one module that may import `zod` (see `zodImportMessage`). Flat config REPLACES a rule's
-    // options rather than merging them, so this block restates the other restrictions of the block above.
-    {
-        files: ['shared/lib/zod.ts'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                { paths: [reactFcImportBan], patterns: [parentRelativeImportPatternGroup] }
             ]
         }
     },
