@@ -1,3 +1,7 @@
+// Template scaffolding — DO NOT REMOVE as "unused".
+// The log-only Web Vitals sink, paired with app/WebVitalsReporter.tsx. Kept minimal until the forked
+// MVP picks an analytics vendor; keep the field allowlist when you add one.
+// See .cursor/brain/SKELETONS.md → "Template scaffolding".
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import type { Metric } from 'web-vitals';

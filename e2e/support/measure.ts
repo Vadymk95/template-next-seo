@@ -100,11 +100,13 @@ export const measureSubtree = (
     };
 
     const getVisibleText = (element: HTMLElement): string => {
-        // A field's own value or placeholder IS its visible text; it has no text child nodes, so walking
-        // children would report every input as unlabelled — and an unlabelled control is then held to the
-        // icon-only width rule, which a full-width field cannot fail meaningfully.
+        // A field's own value, its placeholder or the text of the `<label>` bound to it IS its visible
+        // text; it has no text child nodes, so walking children would report every input as unlabelled —
+        // and an unlabelled control is then held to the icon-only width rule, which a full-width field
+        // cannot fail meaningfully. A field with no placeholder is still named by its bound label.
         if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-            return (element.value || element.placeholder).trim();
+            const boundLabels = Array.from(element.labels ?? [], (label) => label.textContent);
+            return (element.value || element.placeholder || boundLabels.join(' ')).trim();
         }
         if (element instanceof HTMLSelectElement) {
             return (element.selectedOptions[0]?.textContent ?? '').trim();

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -226,5 +229,14 @@ describe('POST /api/vitals', () => {
 
         expect(res.status).toBe(403);
         expect(vi.mocked(logger.info)).not.toHaveBeenCalled();
+    });
+});
+
+describe('vitals route scaffolding mark', () => {
+    it('carries the Template scaffolding mark and the pointer to SKELETONS.md', () => {
+        const source = readFileSync(path.join(import.meta.dirname, 'route.ts'), 'utf8');
+
+        expect(source).toContain('Template scaffolding');
+        expect(source).toContain('.cursor/brain/SKELETONS.md');
     });
 });
