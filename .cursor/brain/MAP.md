@@ -35,6 +35,7 @@ table changes when the structure does: a root layout, the middleware in `proxy.t
 | `app/api/vitals/route.ts`       | Web Vitals sink, posted by `fetch` with `keepalive`: logs a validated allowlist and the page as a path without its query (POST → 204) |
 | `app/actions/example-form.ts`   | Server Action example                                              |
 | `next.config.ts` (repo root)    | Static CSP + security headers on `/:path*`, experimental knobs, webpack vendor `splitChunks`, tracing/Turbopack root |
+| `instrumentation-client.ts` (repo root) | Client entry Next runs before hydration: sets zod's `jitless` on its shared global config (no zod import, which would grow the shared chunk), so the CSP without `unsafe-eval` sees no blocked `new Function` probe; `e2e/example-form.spec.ts` guards it |
 
 ## Shared
 
