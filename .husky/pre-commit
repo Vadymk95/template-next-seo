@@ -18,20 +18,13 @@ fi
 # is one refactor away from turning this into a fail-open check.
 node scripts/check-test-siblings.mjs || exit 1
 
-# Repo-scope pass. lint-staged only touches STAGED files, and for a partially
-# staged file it restores the unstaged hunks AFTER fixing — so formatting drift
-# can survive a commit and then fail the push gate. That is how "already fixed
-# but never committed" files end up dangling in the tree.
+# Repo-scope pass: oxlint only, because it costs well under a second. Drift outside the staged
+# set (formatting, types) is the push's to catch, once, on the whole tree, not on every commit.
 #
-# oxlint is repo-wide because it costs well under a second. ESLint is type-aware
-# and slow, so it stays on pre-push with the rest of the gate.
-#
-# Both checks run even when the first one fails, so one commit attempt reports
+# The checks below run even when the first one fails, so one commit attempt reports
 # everything that needs fixing instead of sending you round twice.
 repo_gate_status=0
 npm run lint:oxlint || repo_gate_status=1
-npm run format:check || repo_gate_status=1
-npm run typecheck || repo_gate_status=1
 
 # Docs class: the mechanical drift check (paths, scripts, sentinels, versions, command table,
 # dead docs) runs only when the staged set touches docs, rules, commands, brain files, hooks or the
@@ -41,7 +34,7 @@ node scripts/docs-trigger.mjs --staged || repo_gate_status=1
 
 if [ "$repo_gate_status" -ne 0 ]; then
     echo ""
-    echo "✖ Repo-wide oxlint or formatting failed, outside the staged set."
+    echo "✖ Repo-wide oxlint or the docs check failed, outside the staged set."
     echo "  Autofix and stage it in one step:  npm run fix && git add -u"
     exit 1
 fi

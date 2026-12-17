@@ -2,6 +2,11 @@ name: Security
 
 # WHERE THIS WORKS — read before forking into a private repo.
 #
+# This workflow is the scheduled half of the security checks. A pull request gets its secret scan from
+# the `build` job of ci.yml, and only a pull request that changes `.github/**` runs the workflow audit
+# here; a push to the default branch starts nothing, because the pull request that carried it was
+# already scanned.
+#
 # `gitleaks` works anywhere: it runs the scanner itself and fails the job on a
 # finding, independent of any GitHub feature or plan. On a pull request the action
 # lists the PR's commits through the API, which a private repo answers with 403
@@ -15,10 +20,8 @@ name: Security
 # results, and the API says so plainly:
 #   "Code scanning is not enabled for this repository." (HTTP 403)
 # A private fork therefore has to either enable Advanced Security for the repo, or
-# delete the `codeql` job below and keep `gitleaks`; delete its entry in
-# `.github/ruleset.json` in the same commit, or the ruleset waits forever for a check
-# that never reports. Do not "fix" a red CodeQL job by weakening the workflow — it
-# is a plan boundary, not a configuration mistake.
+# delete the `codeql` job below and keep `gitleaks`. Do not "fix" a red CodeQL job by
+# weakening the workflow — it is a plan boundary, not a configuration mistake.
 #
 # `zizmor` audits the workflow files themselves and works anywhere: it needs no code
 # scanning (findings print as annotations on the run, nothing is uploaded) and no
@@ -27,23 +30,24 @@ name: Security
 on:
     pull_request:
         branches: [main, master]
-    push:
-        branches: [main, master]
+        paths: ['.github/**']
     schedule:
         # Sunday 06:00 UTC — weekly catch-up scan picks up CVEs published mid-week.
         - cron: '0 6 * * 0'
+    workflow_dispatch:
 
 permissions:
     contents: read
 
-# Avoid duplicate runs when a branch push triggers a PR.
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+    cancel-in-progress: true
 
 jobs:
     gitleaks:
         name: Secret scan (gitleaks)
+        # The pull request's own scan is in ci.yml; this job is the weekly full-history one.
+        if: github.event_name != 'pull_request'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         permissions:
@@ -71,6 +75,8 @@ jobs:
 
     codeql:
         name: CodeQL (JavaScript / TypeScript)
+        # Scheduled and on demand only: a pull request that changes `.github/**` needs the workflow audit, not this.
+        if: github.event_name != 'pull_request'
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:

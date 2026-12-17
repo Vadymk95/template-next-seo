@@ -44,12 +44,16 @@ gate script runs: `scripts/gate-tiers.json` (`checks.<name>.chain`), not repeate
 - **Measure — `npm run verify:measure [-- <spec>]`**: build + look (optionally one prod-mode spec
   on a free port). Legal at ANY moment, unlimited runs — a measurement is work, not a violation.
   It deliberately runs no lint/types/tests: measuring is not verifying.
-- **Commit — the pre-commit hook**: staged autofix, the TDD sibling gate, then the repo-wide
-  cheap checks (the list is `.husky/pre-commit`). Nothing to run by hand.
+- **Commit — the pre-commit hook**: staged autofix, the TDD sibling gate for logic files (a `.tsx`
+  page or component is exempt), oxlint over the repo and the docs check when docs are staged (the list is
+  `.husky/pre-commit`). Nothing to run by hand. Repo-wide formatting and types are the push's to report:
+  a commit can leave drift there, and the push (either phase) reports it.
 - **Push — `npm run verify:push` (the pre-push hook runs it)**: PHASE-AWARE, see the table below. The
   push runs the whole gate whatever the diff holds.
-- The full chains (the offline gate, the CI gate and the full tier) belong to the push hook and CI — they
-  are not desk tools and are never run by hand.
+- The full chains (the offline gate, the CI gate and the full tier) belong to the push hook, and the CI gate
+  to a Dependabot pull request in CI — they are not desk tools and are never run by hand. The whole gate
+  with its three engines is the push's: `npm run verify:full` by hand runs chromium only, so use
+  `GATE_PHASE=full git push`.
 
 ### After a red push: re-run only what failed
 
@@ -77,17 +81,17 @@ exit condition, never to drop the flag. Both configs are guarded by
 expected failure) carries `quarantine until YYYY-MM-DD` plus the reason, and the date is at most 30 days out
 (`QUARANTINE_MAX_DAYS` in `scripts/docs-check.mjs`). The date
 is the first RED day, UTC: the check goes red ON the date, not the day after, so a loan never gets a free
-extra day. A focused test (`.only`) never lands at all. These rules used to run only inside `docs:check`
-(pre-commit when docs are staged, and the weekly Docs job), so a bare `.only` or `.skip` passed every local
-layer; `scripts/check-test-markers.mjs` now runs the same function inside `verify:iter` and the push chain,
-and `vitest.config.ts` sets `allowOnly: false` so the runner itself refuses a focused test off CI too.
+extra day. A focused test (`.only`) never lands at all: `vitest.config.ts` sets `allowOnly: false`, so the
+runner itself refuses it wherever the suite runs, and `docs:check` (part of the gate on every push, and the weekly
+Docs job) holds the quarantine rule. `verify:iter` runs `docs:check` only when a docs-class file changed, so it
+does not flag a marker; the push does.
 
 ## Phases — what a push proves, and the trigger that adds more
 
 `scripts/gate-tiers.json` `"phase"` decides; `scripts/verify-push.mjs` dispatches; the skip is
 printed on every phase-0 push. `GATE_PHASE=full` overrides per run (how gate machinery itself is
 pushed): it runs every stage, but Prettier still reads `.prettiercache`, so it is not a clean run
-(`rm -f .prettiercache && GATE_PHASE=full git push` is; CI starts without the cache). CI always runs the full chain — the phase gates only the LOCAL hook.
+(`rm -f .prettiercache && GATE_PHASE=full git push` is; CI starts without the cache). Phase 1 runs `verify:full` in the push; a pull request in CI runs `build`, and a Dependabot one runs `verify:ci`.
 
 The harness's own tests live in gatelaw, not here: `.gatelaw.json` lists the scripts `gatelaw sync` copied in and the
 tests it removed. The three that scan every file under `scripts/` (`output-limits`, `self-test-capture`,
@@ -101,9 +105,9 @@ guards over this repository's configs. No push leaves a test out.
 | production build in the gate | no | the FIRST DEPLOY: flip `"phase": 1` in its own commit |
 | first-load JS budget (`size:check`) | no — it reads the build | same flip; limits and how to move them: `DECISIONS.md` § "First-load JS budget" |
 | prod-mode e2e | no | same flip — a prod boundary now exists |
-| Turbopack smoke (`smoke:dev`) | CI-only (`dev-smoke` job); never inside `verify:ci` | unchanged by phases |
+| Turbopack smoke (`smoke:dev`) | no — only the push runs it, a Dependabot pull request does not | same flip: the push runs it |
 | coverage thresholds | already on (suite ships with real tests) | — |
-| cross-browser geometry job | CI-only (`CROSS_BROWSER=1`) | unchanged by phases |
+| cross-browser geometry (Firefox, WebKit) | no — `CROSS_BROWSER=1` is set by the push | same flip: the push runs every engine |
 | mutation score (weekly CI) | unchanged by phases | — |
 
 The phase-1 push builds in production, so it needs a non-localhost `NEXT_PUBLIC_APP_URL`. The `.invalid` placeholder in `.env.example` keeps the gate green but bakes a fake origin, so a build you deploy needs the real one; the first deploy to a host that assigns its address only then needs two builds (`EXTENSIONS.md`, Phase 7 "Build once per environment").
@@ -161,7 +165,7 @@ die). `--kill-port` finds the holder of the port through `lsof`, so `lsof` must 
 ## Minimal check by task type
 
 - **Docs only** — `npm run format:check`
-- **Docs, rules, commands, brain, tier data** (`*.md`, `*.mdc`, `scripts/gate-tiers.json`) — `npm run docs:check` (the pre-commit hook runs it when such files are staged, and `verify` and `verify:scaffold` run it on every push; `--weekly`, the scheduled Docs workflow's flag, runs the same checks so a quarantine that expires while nobody pushes still turns it red; it also refuses a focused test, an unconditional way to switch a test off (`.skip`, `.fixme`, an expected failure such as `.fails` or `.failing`, a constant `.skipIf(true)`) without `quarantine until YYYY-MM-DD` + reason (the date at most 30 days out and red ON the date itself; `verify:iter` runs `docs:check` only when a docs-class file changed (`scripts/docs-trigger.mjs`), and a test file is not one, so `scripts/check-test-markers.mjs` carries the same marker and quarantine rules there), a gate chain view in `scripts/gate-tiers.json` that differs from `package.json`, a gate command that lost a strict flag (the linters' `--max-warnings 0` and `--deny-warnings`, a test run that does not run once) or carries `--passWithNoTests` outside the iterate chain, a path that names an emptied folder, an ignored file or a line number, a file at the root included (cite the symbol), a `DECISIONS.md` entry without an index row, a row without an entry, or an entry over 30 lines, a hand-written retelling or composition of the chain (a line naming three or more of its stages, or two parts of one script), and an agent-memory import: an `@` pointer in `CLAUDE.md` or `AGENTS.md` that names a file, which Claude Code would load into every session; write it as a backticked path instead)
+- **Docs, rules, commands, brain, tier data** (`*.md`, `*.mdc`, `scripts/gate-tiers.json`) — `npm run docs:check` (the pre-commit hook runs it when such files are staged, and `verify` and `verify:scaffold` run it on every push; `--weekly`, the scheduled Docs workflow's flag, runs the same checks so a quarantine that expires while nobody pushes still turns it red; it also refuses a focused test, an unconditional way to switch a test off (`.skip`, `.fixme`, an expected failure such as `.fails` or `.failing`, a constant `.skipIf(true)`) without `quarantine until YYYY-MM-DD` + reason (the date at most 30 days out and red ON the date itself; `verify:iter` runs `docs:check` only when a docs-class file changed (`scripts/docs-trigger.mjs`), and a test file is not one, so the push is what flags a marker), a gate chain view in `scripts/gate-tiers.json` that differs from `package.json`, a gate command that lost a strict flag (the linters' `--max-warnings 0` and `--deny-warnings`, a test run that does not run once) or carries `--passWithNoTests` outside the iterate chain, a path that names an emptied folder, an ignored file or a line number, a file at the root included (cite the symbol), a `DECISIONS.md` entry without an index row, a row without an entry, or an entry over 30 lines, a hand-written retelling or composition of the chain (a line naming three or more of its stages, or two parts of one script), and an agent-memory import: an `@` pointer in `CLAUDE.md` or `AGENTS.md` that names a file, which Claude Code would load into every session; write it as a backticked path instead)
 - **Proposing a new browser spec** — the suite is counted in invariants, not screens (`AGENTS.md` § The tier law), by the `test(` and `it(` calls in the spec files, so a second subject of an invariant that already has a case becomes a `test.step` or an extra assertion in that case, never a new `test(`; the ceiling is raised only with a measurement and a `DECISIONS.md` line. `npm run docs:check` prints the suite's measurement and reports it against the ceiling in `scripts/gate-tiers.json` § suites
 - **TS/TSX / tests** — `npm run verify:iter`
 - **i18n copy only** (VALUE edits in `messages/<locale>/*.json`, no key changes) — `npm run format:check`.
@@ -174,7 +178,7 @@ die). `--kill-port` finds the holder of the port through `lsof`, so `lsof` must 
   measure moment: `npm run verify:measure -- e2e/layout-geometry.spec.ts`, or `npm run smoke:dev` for
   the dev-only content-stress fixture.
 - **A geometry invariant, a wrap guard, or anything about how text lays out** — measure with
-  `CROSS_BROWSER=1 npm run smoke:dev`; the CI cross-browser job is what gates it.
+  `CROSS_BROWSER=1 npm run smoke:dev`; the phase-1 push, on every engine, is what gates it.
 - **Added or bumped a dependency** — `npm run audit:gate` and `npm run lock:age` (the network checks, and cheap; the new version must be older than `min-release-age` or carry an allowance).
 
 ---
@@ -192,7 +196,7 @@ in-page measurement live: `MAP.md` § Layout invariants and content variance.
 `e2e/support/a11y.ts` runs axe-core on a page a spec has already loaded and fails on serious or critical
 violations, with `target-size` switched on (it is off by default in axe-core). It is called from
 `e2e/smoke.spec.ts` (`/en`), `e2e/example-form.spec.ts` (`/en/example-form`) and, for the not-found route,
-`e2e/layout-geometry.spec.ts` (once, at the first width), after each spec's own readiness assertion, so it runs wherever those specs run (the push gate and CI) and adds no `test()` of its own.
+`e2e/layout-geometry.spec.ts` (once, at the first width), after each spec's own readiness assertion, so it runs wherever those specs run (the push gate and a Dependabot pull request) and adds no `test()` of its own.
 To check one change: `npm run e2e:one -- e2e/smoke.spec.ts`. A new public route gets the same one-line call in
 the spec that loads it, never a new test; moderate and minor findings are not failures, and a finding is fixed in
 the component rather than allow-listed. Why this shape: `DECISIONS.md` § "Runtime axe scan inside the existing page specs".

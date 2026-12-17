@@ -69,7 +69,7 @@ apply — then test those, not the happy path:
   collection. A long sentence wraps on its spaces and hides the defect the unbroken token finds. jsdom has
   no layout, so a unit test can pin a class string and no more: the measurement is
   `npm run smoke:dev` for the dev-only fixture (`/dev/ui/content-stress` at 390 / 640 / 768 / 1024 /
-  1440) — the CI `dev-smoke` job runs it on every PR, so run it locally only to measure. Add a case to
+  1440) — the phase-1 push runs it, so run it locally only to measure. Add a case to
   `app/dev/ui/content-stress/stressMatrix.ts` when you add a content-bearing component, and remember that
   a chrome LABEL and PROSE are different content kinds. Name the RANGE a guard must cover, never a single
   example — a guard proven at one width usually just moves the defect.

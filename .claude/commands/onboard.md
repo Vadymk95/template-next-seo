@@ -34,9 +34,9 @@ Do not take the reading at face value. Check, cheaply:
 - **The tier law FIRST**: `AGENTS.md` Invariants #3 (the one place it lives) and the phase in
   `scripts/gate-tiers.json` — what a push proves depends on it. Then the ladder: the gate scripts in `package.json`
   and `.github/workflows/ci.yml`. `verify:ci`
-  predicts the `validate` job (CI is phase-blind); only `verify:full` also predicts the `dev-smoke`
-  job, because the Turbopack path is deliberately outside the push gate. A check that lives only in
-  a workflow is the defect this repo has a written decision about.
+  is what a Dependabot pull request runs in CI; the push runs it inside `verify:full` from phase 1, together
+  with the dev smoke on every engine. A check that lives only in a workflow is the defect this repo has a
+  written decision about.
 - **The stack table**: `.cursor/brain/PROJECT_CONTEXT.md` § Tech Stack against `package.json`. Stack tables rot first.
 - **The layout**: `ls app/ features/ shared/ i18n/` against `MAP.md`. A directory in one and not the other is a finding.
 
