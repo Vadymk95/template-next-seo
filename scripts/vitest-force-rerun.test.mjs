@@ -87,3 +87,30 @@ describe('vitest mock isolation', () => {
         expect(config.test.mockReset).toBe(true);
     });
 });
+
+describe('vitest test environments', () => {
+    // Only a `.tsx` test renders a component; every other file skips the jsdom setup. A new script test
+    // must land in node with no per-file line, and no file may sit in both projects (it would run twice).
+    const projects = config.test.projects ?? [];
+    const projectOf = (name) => projects.find((project) => project.test?.name === name)?.test;
+    const matching = (file) =>
+        projects.filter((project) => picomatch(project.test.include)(file)).map((p) => p.test.name);
+
+    it('runs in node here: this file is a script test, so no DOM exists', () => {
+        expect(typeof document).toBe('undefined');
+    });
+
+    it('gives the script and `.ts` tests node and the `.tsx` tests jsdom', () => {
+        expect(projectOf('node')?.environment).toBe('node');
+        expect(projectOf('dom')?.environment).toBe('jsdom');
+        expect(matching('scripts/new-kit-script.test.mjs')).toEqual(['node']);
+        expect(matching('shared/lib/utils.test.ts')).toEqual(['node']);
+        expect(matching('next.config.test.ts')).toEqual(['node']);
+        expect(matching('shared/ui/common/Footer/Footer.test.tsx')).toEqual(['dom']);
+        expect(matching('app/[locale]/page.test.tsx')).toEqual(['dom']);
+    });
+
+    it('inherits the root options, so a project does not drop the mock reset or the setup file', () => {
+        expect(projects.every((project) => project.extends === true)).toBe(true);
+    });
+});

@@ -16,7 +16,7 @@
         "verify:enterprise": {
             "class": "code",
             "description": "the offline gate: every check CI runs except the network-bound ones",
-            "chain": "check-hooks -> check-version-holds -> check-engines-floor -> check-test-siblings --range -> docs-check -> check-gate-env --kill-port -> format:check -> typecheck -> lint -> test:coverage -> build -> size:check -> ensure-playwright -> test:e2e:prod"
+            "chain": "check-hooks -> check-version-holds -> check-engines-floor -> check-test-siblings --range -> docs-check -> check-gate-env --kill-port -> format:check -> typecheck -> lint -> test:coverage -> build:typechecked -> size:check -> ensure-playwright -> test:e2e:prod"
         },
         "verify:ci": {
             "class": "code",
@@ -140,6 +140,10 @@
                 "reason": "the bundle budget over that build, right after it; the push runs the same script inside verify:ci, so a budget file out of step with the build output fails the pull request too"
             },
             { "run": "npm run verify:ci", "reason": "the gate itself" },
+            {
+                "run": "echo \"version=$(node -p \"require('./package-lock.json').packages['node_modules/@playwright/test'].version\")\" >> \"$GITHUB_OUTPUT\"",
+                "reason": "reads the locked Playwright version for the browser cache key, so the key moves on a Playwright bump only; a lookup, not a check"
+            },
             {
                 "run": "curl --fail --silent --show-error --location --output \"${RUNNER_TEMP}/gitleaks.tar.gz\" \"https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz\"",
                 "reason": "downloads the pinned gitleaks release tarball in the secret-scan step; an install step, not a check"

@@ -75,6 +75,35 @@ describe('next.config agentRules', () => {
     it('keeps `next dev` from writing its managed block into AGENTS.md', () => {
         expect(nextConfig.agentRules).toBe(false);
     });
+
+    it('keeps `next dev` from writing its upgrade-reminder block into AGENTS.md', () => {
+        expect(nextConfig.experimental?.agentUpgrade).toBe(false);
+    });
+});
+
+describe('next.config build type check', () => {
+    // The config is read when the module loads, so each case imports a fresh copy under its own variable.
+    const ignoreBuildErrorsWith = async (
+        value: string | undefined
+    ): Promise<boolean | undefined> => {
+        vi.stubEnv('GATE_TYPECHECKED', value);
+        vi.resetModules();
+        const fresh = (await import('./next.config')).default;
+        return fresh.typescript?.ignoreBuildErrors;
+    };
+
+    it('keeps the build type check on without the gate variable', async () => {
+        expect(await ignoreBuildErrorsWith(undefined)).toBe(false);
+    });
+
+    it('keeps it on for any value but 1', async () => {
+        expect(await ignoreBuildErrorsWith('')).toBe(false);
+        expect(await ignoreBuildErrorsWith('true')).toBe(false);
+    });
+
+    it('skips it once the gate says it type-checked the tree', async () => {
+        expect(await ignoreBuildErrorsWith('1')).toBe(true);
+    });
 });
 
 describe('next.config headers()', () => {

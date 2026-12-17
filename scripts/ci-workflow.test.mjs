@@ -99,6 +99,17 @@ export const shapeProblems = (text) => {
     if (!/^ {4}NEXT_PUBLIC_APP_URL: https:\/\/[\w-]+\.invalid$/m.test(text)) {
         problems.push('build-env');
     }
+    // The browser cache key must move on a Playwright bump only. Every Dependabot pull request changes
+    // the lock file, so a key that hashes it never hits.
+    const verifyText = (jobs.get('verify') ?? []).join('\n');
+    const playwrightKey = /^\s+key: (playwright-.*)$/m.exec(verifyText)?.[1] ?? '';
+    if (
+        playwrightKey.includes('hashFiles') ||
+        !playwrightKey.includes('steps.playwright-version.outputs.version') ||
+        !verifyText.includes("packages['node_modules/@playwright/test'].version")
+    ) {
+        problems.push('verify-playwright-key');
+    }
     return problems;
 };
 
@@ -180,6 +191,21 @@ describe('the shape check notices each fact flipped in a copy', () => {
             'the gate chain replaced by a build on verify',
             'verify-gate',
             () => mutate(`run: ${GATE_CHAIN}`, 'run: npm run build')
+        ],
+        [
+            'the Playwright cache keyed on the lock file again',
+            'verify-playwright-key',
+            () =>
+                mutate(
+                    '${{ steps.playwright-version.outputs.version }}',
+                    "${{ hashFiles('package-lock.json') }}"
+                )
+        ],
+        [
+            'the Playwright version read from another package',
+            'verify-playwright-key',
+            () =>
+                mutate("packages['node_modules/@playwright/test']", "packages['node_modules/next']")
         ]
     ])('%s -> %s', (_label, problem, change) => {
         expect(shapeProblems(change())).toContain(problem);

@@ -138,14 +138,19 @@ jobs:
                   restore-keys: |
                       ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json') }}-
 
-            # Keyed on the lock file, so a @playwright/test bump invalidates the
-            # cache and scripts/ensure-playwright.mjs (inside the gate) reinstalls
-            # the builds that version actually needs.
+            # Keyed on the locked @playwright/test version, not on the whole lock file: every
+            # Dependabot pull request changes the lock, so a lock-file key moved on each one and
+            # never hit. Now only a Playwright bump moves it, and scripts/ensure-playwright.mjs
+            # (inside the gate) reinstalls the builds that version actually needs.
+            - name: Read the locked Playwright version
+              id: playwright-version
+              run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
             - name: Cache Playwright browsers
               uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ~/.cache/ms-playwright
-                  key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+                  key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
 
             # ONE step on purpose: the script is the gate, and it is a strict superset of every
             # check this job could list separately. Adding a check HERE instead of to the

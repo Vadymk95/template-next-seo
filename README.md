@@ -242,7 +242,8 @@ The commands an agent or a developer runs per change (`verify:iter`, `verify:mea
 # Development and build
 npm run dev              # Next.js dev server with Turbopack (default, faster)
 npm run dev:webpack      # Webpack dev server (parity with the production build)
-npm run build            # Production build (`next build --webpack`, custom vendor chunks)
+npm run build            # Production build (`next build --webpack`, custom vendor chunks); type-checks
+npm run build:typechecked # the gate's build: skips its own type pass, the gate ran `typecheck` just before
 npm run build:analyze    # Build with the bundle analyzer
 npm run build:turbo      # Turbopack build (no custom webpack splits)
 npm run start            # Serve the production build (after npm run build)

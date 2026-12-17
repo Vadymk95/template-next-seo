@@ -5,6 +5,8 @@ Why things are the way they are, one entry per decision. History lives in `git l
 | Decision | Date | Status |
 | --- | --- | --- |
 | Remote CI is one short build job and the push is the whole gate | 2026-12 | in force |
+| Test environment follows the file extension: node for `.ts` and scripts, jsdom for `.tsx` | 2026-12 | in force |
+| The gate's build skips its own type pass; every other build keeps it | 2026-12 | in force |
 | The harness and its tests live in gatelaw, and a sync copies them | 2026-11 | in force |
 | The report lists the last pushes and a guard keeps the moments map whole | 2026-11 | in force |
 | A trace row names its commit and the red step | 2026-11 | in force |
@@ -71,6 +73,39 @@ Why things are the way they are, one entry per decision. History lives in `git l
 | Rate limiting runs in `proxy.ts`; the limiter core is Edge-safe | 2026-04 | in force |
 | Build and styling basics: webpack build, Tailwind v4, lockfile root, named vendor chunks | 2026-03 | in force |
 
+## Test environment follows the file extension: node for `.ts` and scripts, jsdom for `.tsx`
+
+2026-12 · in force · guard `scripts/vitest-force-rerun.test.mjs` · evidence: `vitest.config.ts`
+
+- **Context:** `environment: 'jsdom'` applied to every test file, and about half of them (the gate scripts, config
+  tests, plain `.ts` logic) never touch a DOM. Measured on this machine with `vitest run --maxWorkers=2` over the same
+  681 tests: the summed `environment` time was 20.2 s and 20.0 s before, 4.7 s and 5.2 s after (wall 26-30 s
+  before, 19-20 s after, 1-minute load 11-12 both times).
+- **Decision:** two inline `projects` that extend the root options: `node` (`**/*.{test,spec}.ts`,
+  `scripts/**/*.{test,spec}.mjs`) and `dom` (`**/*.{test,spec}.tsx`). One home for the rule, so a new kit script test
+  lands in node with no per-file line. The one `.ts` test that builds a DOM carries `// @vitest-environment jsdom`.
+- **Consequences:** a `.ts` test that reaches for `document` fails with `document is not defined` (the cure is the
+  pragma, not a rename). The `include` lists must not overlap, and the guard pins the match of sample paths.
+  `vitest run --changed` still selects a touched test in either project (checked in a scratch clone), and the
+  config file still triggers the whole suite. Coverage and `forceRerunTriggers` stay root options.
+- **Status:** in force.
+
+## The gate's build skips its own type pass; every other build keeps it
+
+2026-12 · in force · guard `scripts/iterate-chain.test.mjs`, `next.config.test.ts` · evidence: `next.config.ts`, `package.json` `build:typechecked`
+
+- **Context:** the gate type-checks the tree, and the Next production build then type-checks the same tree again
+  (`Finished TypeScript in 1.4-2.5 s` per local build; the CI audit measured 4.8-5.0 s).
+- **Decision:** `next.config.ts` sets `typescript.ignoreBuildErrors` only when `GATE_TYPECHECKED=1`. Only the script
+  `build:typechecked` sets it, and the gate chain (`scripts/gate-tiers.json`) runs that script after its type check.
+  A plain `npm run build` (developer, host, the CI `build` job, the measure command) has no type check before it
+  and keeps its own.
+- **Consequences:** a type error is reported at the gate's type-check step; the plain build of the same tree fails
+  on it (seeded error: build exit 1, type check exit 2). Local build wall time 5-6 s before, 3 s after, the type pass
+  1.4-2.5 s down to 3 ms. A new gate step that edits sources between the type check and the build would break
+  the premise: put it before the type check.
+- **Status:** in force.
+
 ## Remote CI is one short build job and the push is the whole gate
 
 2026-12 · in force · guard `scripts/ci-workflow.test.mjs`, `docs:check` `ciSteps` and `rulesetContexts` · evidence: `.github/workflows/ci.yml`, tier law CI bullet in `AGENTS.md`
@@ -85,6 +120,11 @@ Why things are the way they are, one entry per decision. History lives in `git l
 - **Consequences:** the three required checks are the ones in `.github/ruleset.json` (a skipped job reports success). Not
   covered: a pull request before the first deploy gets its production build from the first job only, and the `if:` of
   the Dependabot job has no run until the first Dependabot pull request.
+- **Browser cache:** the Dependabot job's Playwright cache is keyed on the locked `@playwright/test` version, not on
+  the lock file every such pull request changes. A pull request run saves a cache for its own merge ref and restores
+  only from its own earlier runs, the base branch and the default branch (GitHub, "Dependency caching reference"),
+  and no run on the default branch writes this cache (CI has no `push` trigger), so the key alone does not yet hit
+  across pull requests: that needs a scheduled or manual job on the default branch that saves the same key.
 - **Status:** in force. Revisit when a defect the old CI would have caught reaches `master` twice in a month.
 
 ## The harness and its tests live in gatelaw, and a sync copies them
@@ -598,6 +638,10 @@ Why things are the way they are, one entry per decision. History lives in `git l
   version-matched Next docs live (`node_modules/next/dist/docs/`), is written by hand under `AGENTS.md` § Stack.
 - **Consequences:** none at runtime. The option is documented in the installed Next at
   `node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/agentRules.md`.
+- **Upgrade block:** Next 16.5 added a second managed block (`nextjs-agent-upgrade`), written by the same dev server
+  (`next build` writes nothing: a build left `git status` empty, a `next dev` run added the block). Switch:
+  `experimental.agentUpgrade: false`, which also removes an existing block on the next dev run (the installed Next's
+  `agentUpgrade.md`). Guarded by `next.config.test.ts`.
 - **Status:** in force.
 
 ## Footer year is read once at module load
