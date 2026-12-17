@@ -81,7 +81,10 @@ export const shapeProblems = (text) => {
     if (built === -1 || commands.indexOf('npm run size:check') !== built + 1) {
         problems.push('build-budget');
     }
-    if (!commands.some((command) => command.includes('gitleaks" git --redact'))) {
+    // `--exit-code 1` is what turns a found leak into a red job; with 0 the scan can never fail.
+    const scansWithFailure = (command) =>
+        command.includes('gitleaks" git --redact') && /--exit-code 1(\s|$)/.test(command);
+    if (!commands.some(scansWithFailure)) {
         problems.push('build-secret-scan');
     }
     // gitleaks scans the history the checkout holds: a shallow one scans a single commit.
@@ -167,6 +170,11 @@ describe('the shape check notices each fact flipped in a copy', () => {
             'a shallow checkout on build',
             'build-full-history',
             () => mutate('fetch-depth: 0', 'fetch-depth: 1')
+        ],
+        [
+            'the secret scan told to exit 0 on a leak',
+            'build-secret-scan',
+            () => mutate('--exit-code 1', '--exit-code 0')
         ],
         [
             'the gate chain replaced by a build on verify',
