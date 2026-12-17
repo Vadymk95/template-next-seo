@@ -4,6 +4,7 @@ Why things are the way they are, one entry per decision. History lives in `git l
 
 | Decision | Date | Status |
 | --- | --- | --- |
+| Remote CI is one short build job and the push is the whole gate | 2026-12 | in force |
 | The harness and its tests live in gatelaw, and a sync copies them | 2026-11 | in force |
 | The report lists the last pushes and a guard keeps the moments map whole | 2026-11 | in force |
 | A trace row names its commit and the red step | 2026-11 | in force |
@@ -11,7 +12,6 @@ Why things are the way they are, one entry per decision. History lives in `git l
 | A log keeps four coverage totals and a command's first and last lines | 2026-11 | in force |
 | A script reads a child's whole output and a full phase says its caches | 2026-11 | in force |
 | Stryker runs the suite in the `forks` pool, the pool `vitest run` uses | 2026-11 | in force |
-| Cross-browser runs in the Playwright image | 2026-11 | in force |
 | A browser subscription started in an effect is released | 2026-11 | in force |
 | The commit hook formats every file the format check reads | 2026-11 | in force |
 | The locale layout is the root layout and the locale comes from `next/root-params` | 2026-11 | in force |
@@ -45,7 +45,7 @@ Why things are the way they are, one entry per decision. History lives in `git l
 | Playwright `maxFailures: 10` on the gate run and in CI | 2026-10 | in force |
 | Docs: ADR-lite, one canonical place per fact, an always-on core of Cursor rules | 2026-10 | in force |
 | Agent limits in a committed `.claude/settings.json` | 2026-09 | in force |
-| CI plumbing: one Dependabot group, release token optional | 2026-09 | in force |
+| One Dependabot group carries every non-major update | 2026-09 | in force |
 | vitest is held at 4.1.x because the Stryker runner kills nothing under vitest 5 | 2026-09 | in force |
 | Content variance is measured in a browser, not asserted in jsdom | 2026-08 | in force |
 | The 44 px touch floor is a ratchet, not a redesign | 2026-08 | in force |
@@ -71,6 +71,22 @@ Why things are the way they are, one entry per decision. History lives in `git l
 | Rate limiting runs in `proxy.ts`; the limiter core is Edge-safe | 2026-04 | in force |
 | Build and styling basics: webpack build, Tailwind v4, lockfile root, named vendor chunks | 2026-03 | in force |
 
+## Remote CI is one short build job and the push is the whole gate
+
+2026-12 · in force · guard `scripts/ci-workflow.test.mjs`, `docs:check` `ciSteps` and `rulesetContexts` · evidence: `.github/workflows/ci.yml`, tier law CI bullet in `AGENTS.md`
+
+- **Context:** the last five green pull-request CI runs billed 7.6 minutes each on average (4 jobs: validate, Turbopack
+  smoke, image lookup, cross-browser), 12 with the security and gate-integrity runs of the same head; every one of
+  them re-ran what the local push had already run.
+- **Decision:** a pull request runs `build` (clean install, production build, bundle budget, gitleaks over the whole
+  history) and nothing else; a Dependabot pull request runs the old CI chain as the second job and skips `build`. From
+  phase 1 the push runs the whole gate on three engines with worker caps. No push trigger, no release automation,
+  Dependabot monthly with two npm pull requests; the scans in `security.yml` run weekly or on a `.github/**` change.
+- **Consequences:** the three required checks are the ones in `.github/ruleset.json` (a skipped job reports success). Not
+  covered: a pull request before the first deploy gets its production build from the first job only, and the `if:` of
+  the Dependabot job has no run until the first Dependabot pull request.
+- **Status:** in force. Revisit when a defect the old CI would have caught reaches `master` twice in a month.
+
 ## The harness and its tests live in gatelaw, and a sync copies them
 
 2026-11 · in force · guard `scripts/docs-check.mjs` (the manifest check) · evidence: `.gatelaw.json`, `scripts/gate-files.json`
@@ -90,7 +106,7 @@ Why things are the way they are, one entry per decision. History lives in `git l
 - **How a hand edit is caught:** `docs:check` is red on a changed copy, a changed mode, a missing file, a manifest of
   a `dirty` gatelaw tree and a missing manifest; the remedy is to edit the file in gatelaw and sync. A fork detaches
   by deleting `.gatelaw.json`.
-- **Stays here:** `check-test-markers`, `drop-stale-route-types`, the build-env and bundle-budget checks and their
+- **Stays here:** `drop-stale-route-types`, the build-env and bundle-budget checks and their
   tests, and the guards over this repository's configs.
 - **Status:** in force.
 
@@ -190,38 +206,6 @@ Why things are the way they are, one entry per decision. History lives in `git l
   and `vitest run` collected its test files (measured with a probe file). `vitest.config.ts` `test.exclude` now lists
   `**/.stryker-tmp/**`; the same test file holds it.
 - **Status:** in force.
-
-## Cross-browser runs in the Playwright image
-
-2026-11 · in force · guard `scripts/ci-cross-browser-image.test.mjs` · evidence: `.github/workflows/ci.yml`
-
-- **Context:** `playwright install-deps` on the runner's apt stalled: 12 of 152 steps took over 150 s or went red, on 3
-  of 13 days from 2026-10-16 to 2026-11-10. A loop of three tries could not outlast a slow mirror, and one master run
-  went red after 9 minutes.
-- **Decision:** the `cross-browser` job runs in `mcr.microsoft.com/playwright:v<version>-resolute`, which ships the
-  browsers and the libraries they link against, so the job installs nothing from apt. The `playwright-image` job reads
-  `<version>` from `package-lock.json`.
-- **Consequences:**
-  - One source for the version: the npm update that moves `@playwright/test` moves the image. Dependabot does not bump a
-    tag inside a workflow file, so a literal tag would lag every update.
-  - `cross-browser` needs `playwright-image` and runs on `if: ${{ !cancelled() }}`. A job skipped because a job it
-    needs failed reports success, and `cross-browser` is a required check; run instead, an empty version fails
-    container setup.
-  - `-resolute` is Ubuntu 26.04, the release of `ubuntu-latest` when the job moved, so the per-release Firefox and
-    WebKit builds and the font packages stayed the same. `--user 1001` is the runner's uid, Playwright's documented
-    setting.
-  - Node still comes from setup-node (24.x); the image's own Node is not relied on.
-  - A version with no published image fails at container setup, red, naming the tag.
-  - `next/font/google` (`app/[locale]/layout.tsx`) self-hosts Inter at build, so Latin text renders in Inter on every engine
-    wherever the job runs. Only glyphs Inter lacks, and text drawn before Inter loads, use the machine's fallback
-    font: in the image that is WenQuanYi Zen Hei for `sans-serif`.
-- **Status:** in force.
-
-Measured on pull request #141: three attempts on 2026-11-10, each paired with the old job on the same commit. The image
-job took a median 124 s (106 to 193 s), 26 to 32 s of it container setup; the old job 213 s (201 to 230 s), 34 to 51 s
-of it `install-deps`. Apt lines in the log: 0 against 188. Both ran 27 and 6 tests, all passed. At 390 and 1440 the
-built app has the same boxes, size and Chromium font (Inter) in both on Chromium and Firefox; WebKit renders production
-unstyled in both (https upgrade), so geometry specs skip it there. Fallback font: DejaVu Sans on the runner, WenQuanYi Zen Hei here.
 
 ## A browser subscription started in an effect is released
 
@@ -481,12 +465,12 @@ unstyled in both (https upgrade), so geometry specs skip it there. Fallback font
 
 ## Gate scripts cannot pass silently or race on ports
 
-2026-10 · in force · guards `scripts/is-entry-point.test.mjs`, `scripts/check-test-markers.test.mjs`, `scripts/gate-trace.test.mjs`, `scripts/docs-check.test.mjs`, `scripts/probe.test.mjs`, `scripts/check-gate-env.test.mjs`, `scripts/quiet-ports.test.mjs` · evidence: `.cursor/brain/VERIFICATION.md` § Ports, `scripts/is-entry-point.mjs`, `scripts/quiet-ports.mjs`
+2026-10 · in force · guards `scripts/is-entry-point.test.mjs`, `scripts/gate-trace.test.mjs`, `scripts/docs-check.test.mjs`, `scripts/probe.test.mjs`, `scripts/check-gate-env.test.mjs`, `scripts/quiet-ports.test.mjs` · evidence: `.cursor/brain/VERIFICATION.md` § Ports, `scripts/is-entry-point.mjs`, `scripts/quiet-ports.mjs`
 
 - **Context:** each case was reproduced before the fix. (1) The entry check
   `import.meta.url === new URL('file://' + process.argv[1]).href`, in 20 scripts (18 spelled it so, two with
   `pathToFileURL`, which a symlink also defeats), was false through a symlink or for a path with `#` or `%`: the
-  script then skipped its check and exited 0, and `check-test-markers` passed a focused test under such a folder.
+  script then skipped its check and exited 0, and a marker check passed a focused test under such a folder.
   (2) `gate-trace` trimmed the front of `git status --porcelain`, so the first line of an unstaged edit (` M path`)
   lost its space, the path parse shifted by one character and a `.cursor/` file counted as code. (3) A helper named
   `fit` or `xit` that the file declares itself was reported as a focused or skipped test. (4) The probe could measure
@@ -670,7 +654,7 @@ unstyled in both (https upgrade), so geometry specs skip it there. Fallback font
 
 ## zizmor audits the workflows in `security.yml`
 
-2026-10 · in force · guard required check `Workflow audit (zizmor)` in `.github/ruleset.json` · evidence: PR #97
+2026-10 · in force · guard the `zizmor` job in `.github/workflows/security.yml` · evidence: PR #97
 
 - **Context:** five workflow files outgrew the 2026-07 "only if workflows grow" trigger for a workflow audit.
 - **Decision:** a `zizmor` job in `security.yml` runs the SHA-pinned `zizmorcore/zizmor-action` over
@@ -682,7 +666,8 @@ unstyled in both (https upgrade), so geometry specs skip it there. Fallback font
     on it. Every checkout that does not push sets `persist-credentials: false`.
   - `adhoc-packages` is ignored for `ci.yml` as a whole file: the three `npm install -g npm@^11.14.0` steps are
     deliberate and npm cannot be pinned through `package.json`.
-  - A new required check goes into the live ruleset only after the job has reported once.
+  - The job runs on a pull request that changes `.github/**` and weekly, so it is not a required check: a required
+    check of a path-filtered job reports nothing on other pull requests.
 - **Status:** in force. The `auditor` and `pedantic` personas are outside the default persona and not addressed.
 
 ## First-load JS budget: `size:check`, full phase only
@@ -713,8 +698,8 @@ unstyled in both (https upgrade), so geometry specs skip it there. Fallback font
 - **Context:** a floating `@vN` tag stays movable by its publisher (or whoever takes the account over), and the
   next run executes the new code with our token. Only a commit SHA cannot be moved.
 - **Decision:** every `uses:` is a full 40-hex SHA with the resolved version as a trailing comment.
-  `release.yml` and `security.yml` declare `permissions: contents: read` at the top; a job that writes
-  (`release-please`) gets its own scopes, so a job added later starts read-only.
+  `ci.yml` and `security.yml` declare `permissions: contents: read` at the top; a job that writes gets its own
+  scopes, so a job added later starts read-only.
 - **Consequences:** Dependabot updates the SHA and its version comment together.
 - **Status:** in force.
 
@@ -784,15 +769,12 @@ unstyled in both (https upgrade), so geometry specs skip it there. Fallback font
 - **Status:** in force. Two adversarial passes found `+branch` and `-fu` pushes; `git push -f*`, `git push *+*`
   and `git commit -n*` replaced the space-anchored forms.
 
-## CI plumbing: one Dependabot group, release token optional
+## One Dependabot group carries every non-major update
 
-2026-09 · in force · evidence: commits `9d1aeef`, `a05de4b`
+2026-09 · in force · evidence: commit `9d1aeef`, `.github/dependabot.yml`
 
 - **Decision:** one `minor-and-patch` Dependabot group carries every non-major update (a major still opens its
   own PR): two groups both rewrote `package-lock.json`, so the second PR conflicted after the first merged.
-  `release.yml` passes `secrets.RELEASE_PLEASE_TOKEN || github.token`.
-- **Consequences:** with the secret absent, release PR runs wait in `action_required` for one approval; with a
-  fine-grained PAT in it, release PRs get CI like any other PR.
 - **Status:** in force.
 
 ## vitest is held at 4.1.x because the Stryker runner kills nothing under vitest 5
@@ -830,7 +812,7 @@ unstyled in both (https upgrade), so geometry specs skip it there. Fallback font
   `one`, `many`. No RTL state, because no RTL locale ships.
 - **Consequences:** counts are derived, never literal: the fixture publishes `data-stress-total` and
   `data-stress-components` and the spec compares what it found against them, with a floor and a named state set.
-  The fixture is unreachable from `next start`, so it runs under `verify:full` and the mandatory `dev-smoke` CI job;
+  The fixture is unreachable from `next start`, so it runs under `verify:full`, which the push runs from phase 1;
   `playwright.config.ts` keeps `dev/**` in `testIgnore`, or the production project reports a pass on a 404.
 - **Status:** in force.
 
@@ -947,15 +929,13 @@ unstyled in both (https upgrade), so geometry specs skip it there. Fallback font
 
 - **Context:** `verify:enterprise` ran `npm test` without `--coverage`, so the thresholds in `vitest.config.ts`
   were unenforceable locally while CI enforced them; CI also ran an audit that existed nowhere locally.
-- **Decision:** three tiers, each a superset of the one below: the offline gate; the CI gate, which predicts the
-  `validate` job; and a full tier that also predicts the dev-smoke job. Which moment runs which is in the tier law, not here.
-  `smoke:dev` stays out of the push: a cold Turbopack boot costs 10-30 s, so it is its own mandatory parallel CI
-  job. `playwright.config.ts` keeps `testIgnore: 'dev/**'`, or the production project runs the Turbopack smoke
+- **Decision:** three tiers, each a superset of the one below: the offline gate; the CI gate chain, which a Dependabot
+  pull request runs; and a full tier that also runs the dev smoke. Which moment runs which is in the tier law, not here.
+  `smoke:dev` stays out of `verify:ci` (a cold Turbopack boot costs 10-30 s) and joins the push from phase 1.
+  `playwright.config.ts` keeps `testIgnore: 'dev/**'`, or the production project runs the Turbopack smoke
   against `next start`, where it can pass and make the coverage an illusion.
-- **Consequences:** the offline gate is slower (coverage instead of a bare pass). Pre-commit is repo-scoped (TDD sibling
-  gate, the repo-wide cheap checks) because lint-staged restores unstaged hunks after fixing.
-- **Status:** in force. Revisit when a PR goes red on `dev-smoke` twice in one month: then move `smoke:dev`
-  into `verify:ci`.
+- **Consequences:** the offline gate is slower (coverage instead of a bare pass).
+- **Status:** in force.
 
 ## The gate chain has one readable home
 

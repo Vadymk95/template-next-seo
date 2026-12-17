@@ -29,12 +29,27 @@ describe('isSrcLogic', () => {
         'shared/lib/logger.ts',
         'shared/lib/rateLimitCore.ts',
         'features/example-form/model/schema.ts',
-        'features/example-form/ui/ExampleForm.tsx',
+        'features/example-form/model/useExampleForm.ts',
+        'shared/lib/hooks/useDebounce.ts',
+        'shared/lib/stores/useThemeStore.ts',
+        'shared/lib/api/client.ts',
         'app/actions/example-form.ts',
         'app/api/health/route.ts',
         'i18n/request-locale.ts'
     ])('treats %s as logic that needs a test', (file) => {
         expect(isSrcLogic(file)).toBe(true);
+    });
+
+    // The sibling rule is for logic only: a hook, a store, a lib, a schema or an API file stays `.ts` and
+    // stays required (above); a `.tsx` page or component is judged by the browser suite and its own tests,
+    // which are not deleted but no longer a condition of a commit.
+    it.each([
+        ['a component', 'features/example-form/ui/ExampleForm.tsx'],
+        ['a page', 'app/[locale]/page.tsx'],
+        ['a nested component', 'shared/ui/table/TableRow.tsx'],
+        ['a component under a lib folder', 'shared/lib/analytics/Provider.tsx']
+    ])('does not demand a test for %s: %s', (_label, file) => {
+        expect(isSrcLogic(file)).toBe(false);
     });
 
     it.each([
@@ -84,11 +99,10 @@ describe('isSrcLogic', () => {
     });
 
     it('does not exempt a nested directory that reuses an exempt name', () => {
-        // `^shared/ui/[^/]+\.tsx$` is deliberately one level deep: a component
-        // nested further owns real composition and needs a test. `^app/dev/` is
-        // anchored, so a feature's own `dev/` directory is ordinary code.
-        expect(isSrcLogic('shared/ui/table/TableRow.tsx')).toBe(true);
-        expect(isSrcLogic('features/editor/app/dev/Panel.tsx')).toBe(true);
+        // `^app/dev/` is anchored, so a feature's own `dev/` directory is ordinary code, and a logic file
+        // nested under a folder named like an exempt one is still logic.
+        expect(isSrcLogic('features/editor/app/dev/panelState.ts')).toBe(true);
+        expect(isSrcLogic('features/editor/test-utils-extra/seed.ts')).toBe(true);
     });
 
     it('does not exempt a filename that merely starts with an exempt name', () => {
@@ -109,10 +123,19 @@ describe('findMissingSiblings', () => {
             findMissingSiblings(['shared/lib/logger.ts'], (p) => p === 'shared/lib/logger.test.ts')
         ).toEqual([]);
         expect(
-            findMissingSiblings(['features/example-form/ui/ExampleForm.tsx'], (p) =>
-                p.endsWith('ExampleForm.test.tsx')
+            findMissingSiblings(['features/example-form/model/useExampleForm.ts'], (p) =>
+                p.endsWith('useExampleForm.test.tsx')
             )
         ).toEqual([]);
+    });
+
+    it('reports a staged logic file with no test, and passes a component with none', () => {
+        expect(
+            findMissingSiblings(
+                ['shared/lib/hooks/useDebounce.ts', 'features/example-form/ui/ExampleForm.tsx'],
+                nothingExists
+            )
+        ).toEqual(['shared/lib/hooks/useDebounce.ts']);
     });
 
     it('passes an empty change set', () => {
@@ -121,6 +144,7 @@ describe('findMissingSiblings', () => {
 
     it('never reports an exempt file, even with nothing on disk', () => {
         expect(findMissingSiblings(['app/[locale]/layout.tsx'], nothingExists)).toEqual([]);
+        expect(findMissingSiblings(['app/robots.ts'], nothingExists)).toEqual([]);
     });
 
     it('reports every offender rather than stopping at the first', () => {

@@ -28,8 +28,6 @@ const HOOK_COUNTERPART = {
     'npx --no-install lint-staged': null,
     'node scripts/check-test-siblings.mjs': 'node scripts/check-test-siblings.mjs --changed',
     'npm run lint:oxlint': 'npm run lint:oxlint',
-    'npm run format:check': 'node scripts/format-changed.mjs',
-    'npm run typecheck': 'npm run typecheck',
     'node scripts/docs-trigger.mjs': 'node scripts/docs-trigger.mjs',
     // Only named in the hook's remedy message.
     'npm run fix': null
@@ -52,13 +50,35 @@ describe('the iterate chain', () => {
     });
 
     // `next typegen` writes the types `next/root-params` needs, and a fresh clone has no `.next` yet.
-    it('type-checks through the steps that drop stale route types and generate the current ones, the commit hook included', () => {
+    it('type-checks through the steps that drop stale route types and generate the current ones', () => {
         expect(scripts.typecheck).toBe(
             'node scripts/drop-stale-route-types.mjs && next typegen && tsc --noEmit'
         );
         expect(iterateSteps).toContain('npm run typecheck');
-        // The pre-commit hook type-checks the whole repository through the script, not through tsc.
-        expect(readFileSync('.husky/pre-commit', 'utf8')).toMatch(/^\s*npm run typecheck\b/m);
+    });
+
+    // The commit hook runs no repo-wide format check or type check: the push chains do, and the iterate
+    // chain covers the changed files. A drift a commit lets through is caught by the push, on both phases.
+    it('leaves the repo-wide format check and type check to the push chains, not the commit hook', () => {
+        expect(hookCommands).not.toContain('npm run format:check');
+        expect(hookCommands).not.toContain('npm run typecheck');
+        for (const chain of ['verify:scaffold', 'verify:enterprise:inner']) {
+            const steps = scripts[chain].split(/\s+&&\s+/);
+            expect(steps, chain).toContain('npm run format:check');
+            expect(steps, chain).toContain('npm run typecheck');
+        }
+    });
+
+    // The marker check left the chains: the runner refuses a focused test itself, and `docs:check` holds
+    // the quarantine rule on every push.
+    it('refuses a focused test through the runner, now that no chain runs the marker script', () => {
+        expect(readFileSync('vitest.config.ts', 'utf8')).toMatch(/allowOnly:\s*false/);
+        expect(existsSync('scripts/check-test-markers.mjs')).toBe(false);
+        for (const [name, command] of Object.entries(scripts)) {
+            expect(command, name).not.toContain('check-test-markers');
+        }
+        expect(scripts['verify:enterprise:inner']).toContain('node scripts/docs-check.mjs');
+        expect(scripts['verify:scaffold']).toContain('node scripts/docs-check.mjs');
     });
 
     it('checks the siblings of the changed files, the format of the changed files and the docs drift', () => {

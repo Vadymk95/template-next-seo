@@ -64,7 +64,7 @@ describe('playwright.config.ts maxFailures', () => {
 });
 
 describe('playwright.dev.config.ts maxFailures', () => {
-    // The Turbopack dev smoke runs in two CI jobs and in verify:full, so a red run there pays the same
+    // The Turbopack dev smoke runs in verify:full and in a Dependabot pull request's verify, so a red run pays the same
     // per-failure timeouts as the gate suite. It has no production-server mode: only CI caps it.
     it('caps at 10 when CI is set', async () => {
         process.env.CI = 'true';

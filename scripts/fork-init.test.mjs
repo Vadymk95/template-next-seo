@@ -97,6 +97,10 @@ const docsCheck = (cwd) => run2(cwd, ['scripts/docs-check.mjs']);
 const read = (dir, file) => readFileSync(join(dir, file), 'utf8');
 const readJson = (dir, file) => JSON.parse(read(dir, file));
 const status = (dir) => git(dir, 'status', '--porcelain', '--untracked-files=all');
+const requiredContexts = (dir) =>
+    readJson(dir, '.github/ruleset.json')
+        .rules.find((rule) => rule.type === 'required_status_checks')
+        .parameters.required_status_checks.map((check) => check.context);
 const commitAll = (dir, message) => {
     git(dir, 'add', '-A');
     git(dir, 'commit', '-q', '-m', message);
@@ -223,10 +227,9 @@ describe('fork-init, one full run', () => {
         expect(leaks).toEqual([]);
     });
 
-    it('gives the manifest, the lockfile root and the release manifest one name and one version', () => {
+    it('gives the manifest and the lockfile root one name and one version', () => {
         const pkg = readJson(dir, 'package.json');
         const lock = readJson(dir, 'package-lock.json');
-        const release = readJson(dir, '.release-please-manifest.json');
 
         expect([pkg.name, lock.name, lock.packages[''].name]).toEqual([
             NEW_NAME,
@@ -238,7 +241,6 @@ describe('fork-init, one full run', () => {
             '0.1.0',
             '0.1.0'
         ]);
-        expect(release).toEqual({ '.': '0.1.0' });
     });
 
     it('carries the new title into the messages, the footer, the tests, the README and the banner', () => {
@@ -275,12 +277,11 @@ describe('fork-init, one full run', () => {
         );
     });
 
-    it('restarts the changelog and points the release bootstrap at the fork’s own commit', () => {
+    it('restarts the changelog and touches no release file, because the repository has none', () => {
         expect(read(dir, 'CHANGELOG.md')).toBe('# Changelog\n');
-        const before = readJson(base, 'release-please-config.json');
-        const after = readJson(dir, 'release-please-config.json');
-        expect(after['bootstrap-sha']).toBe(origin.commit);
-        expect({ ...after, 'bootstrap-sha': null }).toEqual({ ...before, 'bootstrap-sha': null });
+        expect(listFiles(dir).filter((file) => /release/i.test(file))).toEqual([]);
+        expect(changed.filter((file) => /release/i.test(file))).toEqual([]);
+        expect(result.output).not.toMatch(/release/i);
     });
 
     it('records the template, its version and its commit', () => {
@@ -331,9 +332,9 @@ describe('fork-init, one full run', () => {
         expect(glued).toEqual([]);
     });
 
-    it('keeps both CodeQL pieces without --private', () => {
+    it('keeps the CodeQL job without --private, and the ruleset never required it', () => {
         expect(read(dir, '.github/workflows/security.yml')).toMatch(/^ {4}codeql:$/m);
-        expect(read(dir, '.github/ruleset.json')).toContain('CodeQL');
+        expect(requiredContexts(dir)).toEqual(['build', 'verify', 'gate-integrity']);
     });
 
     it('touches only the files it names', () => {
@@ -342,7 +343,6 @@ describe('fork-init, one full run', () => {
             '.cursor/brain/MAP.md',
             '.cursor/brain/PROJECT_CONTEXT.md',
             '.cursor/brain/SKELETONS.md',
-            '.release-please-manifest.json',
             '.template-origin.json',
             'AGENTS.md',
             'CHANGELOG.md',
@@ -354,7 +354,6 @@ describe('fork-init, one full run', () => {
             'messages/en.json',
             'package-lock.json',
             'package.json',
-            'release-please-config.json',
             'scripts/startup.js',
             'shared/ui/common/Footer/index.tsx',
             SCRIPT_PATH,
@@ -382,15 +381,17 @@ describe('fork-init, one full run', () => {
             expect(index, `missing in the output: ${text}`).toBeGreaterThan(-1);
             return index;
         };
-        const permission = at('actions/permissions/workflow');
+        const actions = at('enable Actions');
         const label = at('gate-change');
         const ruleset = at(
             'gh api --method POST repos/OWNER/REPO/rulesets --input .github/ruleset.json'
         );
-        expect(ruleset).toBeGreaterThan(permission);
+        expect(label).toBeGreaterThan(actions);
         expect(ruleset).toBeGreaterThan(label);
+        expect(out).not.toContain('actions/permissions/workflow');
         at('rules/branches/');
-        at('RELEASE_PLEASE_TOKEN');
+        // A private repository on GitHub Free takes no ruleset: said once, in the ruleset step.
+        expect(at('GitHub Free')).toBeGreaterThan(ruleset);
         at('NEXT_PUBLIC_APP_URL');
         at('.env.example');
         at('.husky/pre-push');
@@ -552,13 +553,10 @@ describe('fork-init, --dry-run', () => {
             'package-lock.json',
             'messages/en.json',
             'e2e/smoke.spec.ts',
-            '.release-please-manifest.json',
-            'release-please-config.json',
             'CHANGELOG.md',
             '.template-origin.json',
             '.cursor/brain/DECISIONS.md',
             '.github/workflows/security.yml',
-            '.github/ruleset.json',
             SCRIPT_PATH,
             TEST_PATH,
             'fork:init'
@@ -580,7 +578,7 @@ describe('fork-init, --private', () => {
         result = run(dir, ['--name', NEW_NAME, '--title', NEW_TITLE, '--private']);
     }, 120_000);
 
-    it('removes the CodeQL job and its required check together, and docs:check stays green', () => {
+    it('removes the CodeQL job and leaves the ruleset as it was, and docs:check stays green', () => {
         expect(result.code, result.output).toBe(0);
         const workflow = read(dir, '.github/workflows/security.yml');
         expect(workflow).not.toMatch(/^ {4}codeql:/m);
@@ -588,11 +586,8 @@ describe('fork-init, --private', () => {
         expect(workflow).toMatch(/^ {4}gitleaks:$/m);
         expect(workflow).toMatch(/^ {4}zizmor:$/m);
 
-        const contexts = readJson(dir, '.github/ruleset.json')
-            .rules.find((rule) => rule.type === 'required_status_checks')
-            .parameters.required_status_checks.map((check) => check.context);
-        expect(contexts.some((context) => context.startsWith('CodeQL'))).toBe(false);
-        expect(contexts).toContain('Secret scan (gitleaks)');
+        expect(read(dir, '.github/ruleset.json')).toBe(read(base, '.github/ruleset.json'));
+        expect(requiredContexts(dir)).toEqual(['build', 'verify', 'gate-integrity']);
 
         const check = docsCheck(dir);
         expect(check.code, check.output).toBe(0);
