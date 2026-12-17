@@ -76,6 +76,10 @@ const nextConfig: NextConfig = {
     turbopack: {
         root: __rootDir
     },
+    // The gate type-checks the same tree right before its build (`build:typechecked` sets the variable),
+    // so the build's own pass would only repeat it. A plain `npm run build` (developer, host, CI build
+    // job) has no such step before it and keeps the check.
+    typescript: { ignoreBuildErrors: process.env.GATE_TYPECHECKED === '1' },
     reactStrictMode: true,
     poweredByHeader: false,
     // Exclude dev routes from production build
@@ -96,6 +100,9 @@ const nextConfig: NextConfig = {
             allowedOrigins: [appOrigin],
             bodySizeLimit: '1mb'
         },
+        // `next dev` otherwise appends an upgrade-reminder block to AGENTS.md, the same write `agentRules`
+        // turns off above, so every dev run (the gate's dev smoke included) leaves a tracked file dirty.
+        agentUpgrade: false,
         webVitalsAttribution: ['LCP', 'INP', 'CLS'],
         optimizePackageImports: [
             'zustand',

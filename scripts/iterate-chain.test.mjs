@@ -103,3 +103,35 @@ describe('the iterate chain', () => {
         }
     });
 });
+
+// `next build` type-checks again after the gate's `typecheck` step. The gate may skip that second pass
+// only when it ran the first on the same tree right before, so the variable that switches it off is set
+// by one script and that script sits after `typecheck` in the push chain; every other build keeps the pass.
+describe('the gate build skips the build type pass only after a type check', () => {
+    const gateSteps = scripts['verify:enterprise:inner'].split(/\s+&&\s+/);
+
+    it('sets the variable in the gate build script alone', () => {
+        // The same command as `build` (the gate expands scripts, so it cannot call `npm run build`).
+        expect(scripts['build:typechecked']).toBe(`GATE_TYPECHECKED=1 ${scripts.build}`);
+        for (const [name, command] of Object.entries(scripts)) {
+            if (name !== 'build:typechecked')
+                expect(command, name).not.toContain('GATE_TYPECHECKED');
+        }
+    });
+
+    it('builds through that script, after the type check, and builds nowhere else in the chain', () => {
+        const typecheck = gateSteps.indexOf('npm run typecheck');
+        const build = gateSteps.indexOf('npm run build:typechecked');
+
+        expect(typecheck, 'npm run typecheck').toBeGreaterThan(-1);
+        expect(build, 'npm run build:typechecked').toBeGreaterThan(typecheck);
+        expect(gateSteps).not.toContain('npm run build');
+    });
+
+    it('leaves the CI build job and the measure build on the plain build', () => {
+        expect(readFileSync('.github/workflows/ci.yml', 'utf8')).not.toContain('GATE_TYPECHECKED');
+        expect(readFileSync('scripts/verify-measure.mjs', 'utf8')).not.toContain(
+            'GATE_TYPECHECKED'
+        );
+    });
+});

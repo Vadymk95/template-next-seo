@@ -26,7 +26,6 @@ export default defineConfig({
     ],
     test: {
         globals: true,
-        environment: 'jsdom',
         // The runner default is `!CI`: a committed `.only` would pass every local run and shrink the
         // suite silently, then fail only after the push. Off everywhere, so the failure is local.
         allowOnly: false,
@@ -78,13 +77,29 @@ export default defineConfig({
                 statements: 85
             }
         },
-        include: [
-            '**/*.{test,spec}.{ts,tsx}',
-            // Gate scripts are `.mjs` (executable ESM), so the default ts/tsx glob
-            // above does not reach their tests.
-            'scripts/**/*.{test,spec}.mjs',
-            'shared/**/*.{test,spec}.{ts,tsx}',
-            'features/**/*.{test,spec}.{ts,tsx}'
+        // One environment per project, chosen by the file's extension, so a new test file lands in the right
+        // one with no per-file line. Only a `.tsx` test renders a component, and jsdom costs seconds of
+        // setup per file; the gate scripts, config tests and plain `.ts` logic never touch a DOM. A `.ts`
+        // test that does needs `// @vitest-environment jsdom` on its first line (`e2e/support/measure.test.ts`).
+        // The two `include` lists must not overlap: a file in both would run twice.
+        projects: [
+            {
+                extends: true,
+                test: {
+                    name: 'node',
+                    environment: 'node',
+                    // Gate scripts are `.mjs` (executable ESM), so the ts glob does not reach their tests.
+                    include: ['**/*.{test,spec}.ts', 'scripts/**/*.{test,spec}.mjs']
+                }
+            },
+            {
+                extends: true,
+                test: {
+                    name: 'dom',
+                    environment: 'jsdom',
+                    include: ['**/*.{test,spec}.tsx']
+                }
+            }
         ]
     },
     resolve: {
