@@ -21,6 +21,10 @@ const PR_AUTHOR = 'github.event.pull_request.user.login';
 const DEPENDABOT_AUTHOR = `${PR_AUTHOR} == 'dependabot[bot]'`;
 const NOT_DEPENDABOT_AUTHOR = `${PR_AUTHOR} != 'dependabot[bot]'`;
 
+// The script a Dependabot pull request runs as its whole gate; gate-tiers.json holds its stages but
+// names no CI entry, so the script name is pinned here.
+const GATE_CHAIN = 'npm run verify:ci';
+
 const unquote = (value) => value.replace(/^(['"])(.*)\1$/, '$2');
 
 /** The lines under a top-level key (`on:`, `jobs:`), up to the next top-level line. */
@@ -80,6 +84,15 @@ export const shapeProblems = (text) => {
     if (!commands.some((command) => command.includes('gitleaks" git --redact'))) {
         problems.push('build-secret-scan');
     }
+    // gitleaks scans the history the checkout holds: a shallow one scans a single commit.
+    if (!/^\s+fetch-depth: 0$/m.test((jobs.get('build') ?? []).join('\n'))) {
+        problems.push('build-full-history');
+    }
+    // A Dependabot pull request must run the gate chain, the one thing `verify` exists for.
+    const verifyCommands = extractRunSteps((jobs.get('verify') ?? []).join('\n')).map(
+        (step) => step.command
+    );
+    if (!verifyCommands.includes(GATE_CHAIN)) problems.push('verify-gate');
     if (!/^ {4}NEXT_PUBLIC_APP_URL: https:\/\/[\w-]+\.invalid$/m.test(text)) {
         problems.push('build-env');
     }
@@ -149,6 +162,16 @@ describe('the shape check notices each fact flipped in a copy', () => {
             'the bundle budget removed from build',
             'build-budget',
             () => mutate('run: npm run size:check', 'run: npm run lint')
+        ],
+        [
+            'a shallow checkout on build',
+            'build-full-history',
+            () => mutate('fetch-depth: 0', 'fetch-depth: 1')
+        ],
+        [
+            'the gate chain replaced by a build on verify',
+            'verify-gate',
+            () => mutate(`run: ${GATE_CHAIN}`, 'run: npm run build')
         ]
     ])('%s -> %s', (_label, problem, change) => {
         expect(shapeProblems(change())).toContain(problem);
