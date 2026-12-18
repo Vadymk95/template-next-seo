@@ -580,7 +580,7 @@ What the CDN has to do (CDN caching guide):
 
 ## Phase 7 — Deployment hardening
 
-The template ships the application-layer controls and **no host configuration**: no Dockerfile, no reverse-proxy file, no vendor deployment file, and none of the workflows (`ci.yml`, `docs.yml`, `mutation.yml`, `security.yml`) deploys anything. `npm run build` runs `next build --webpack` and `npm start` runs `next start`. This phase is what changes between "works on my machine" and "survives a real edge". Two repo facts frame it. The production build is **per environment**, because `NEXT_PUBLIC_APP_URL` is inlined at build time (`shared/lib/env.ts` requires it in production and rejects localhost; `scripts/check-build-env.mjs` names the fix). And the push gate starts in phase 0 (scaffold): flipping to phase 1 at the first deploy is one commit in `scripts/gate-tiers.json` (ask-first), and `AGENTS.md` § Commands (exact) › _The tier law_ owns that rule.
+The template ships the application-layer controls and **no host configuration**: no Dockerfile, no reverse-proxy file, no vendor deployment file, and none of the workflows (`ci.yml`, `docs.yml`, `mutation.yml`, `security.yml`) deploys anything. `npm run build` runs `next build --webpack` and `npm start` runs `next start`. This phase is what changes between "works on my machine" and "survives a real edge". Two repo facts frame it. The production build is **per environment**, because `NEXT_PUBLIC_APP_URL` is inlined at build time (`shared/lib/env.ts` requires it in production and rejects localhost; `scripts/check-build-env.mjs` names the fix). And the push gate runs the offline checks only in this template repository (phase 0); a fork runs the whole gate from its first push, and `AGENTS.md` § Commands (exact) › _The tier law_ owns that rule.
 
 Sources: the Next.js self-hosting guide (`self-hosting.mdx`), `output.mdx`, `deploymentId.mdx`, `serverActions.mdx`, `incrementalCacheHandlerPath.mdx` and the data-security guide (`data-security.mdx`), read at the installed tag's docs. Nginx directives, Docker image names and HTTP caching semantics are **training data** unless a source is named.
 
@@ -780,7 +780,7 @@ When you graduate a phase, update these in the same pull request, so the brain d
 - `.cursor/brain/DECISIONS.md`: one short entry per adopted phase (context, decision, consequences), with the option you chose from its table and why.
 - `.cursor/brain/MAP.md`, `.cursor/brain/PROJECT_CONTEXT.md` and `.cursor/brain/READING_INDEX.md`: the new files, the stack row and the situation entry.
 - `AGENTS.md`: the "Out of scope" list when an item on it becomes in scope (analytics vendors, locales), and the stack line when a major dependency arrives.
-- `scripts/gate-tiers.json`: the `phase` flip at the first deploy and, after a measurement, the browser-suite ceiling. Both are ask-first, and `AGENTS.md` § Commands (exact) › _The tier law_ owns the rules.
+- `scripts/gate-tiers.json`: the browser-suite ceiling after a measurement, and a `phase` edit (a fork needs none: the marker runs the whole gate). Both are ask-first, and `AGENTS.md` § Commands (exact) › _The tier law_ owns the rules.
 - `.claude/settings.json` and `.github/workflows/`: every edit there is ask-first; a new deploy or image job lives in a workflow, never only in a script.
 
 If a phase introduces a recurring class of failure, add it to `.cursor/brain/SKELETONS.md` as well, and add the guard to the gate rather than to a reminder.

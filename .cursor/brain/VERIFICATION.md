@@ -89,7 +89,7 @@ does not flag a marker; the push does.
 ## Phases — what a push proves, and the trigger that adds more
 
 `scripts/gate-tiers.json` `"phase"` decides; `scripts/verify-push.mjs` dispatches; the skip is
-printed on every phase-0 push. `GATE_PHASE=full` overrides per run (how gate machinery itself is
+printed on every phase-0 push. A repo with `.template-origin.json` (the record a fork carries) runs the whole gate from its first push whatever `"phase"` says; phase 0 is this template repository only, and `AGENTS.md` § Commands (exact) › _The tier law_ owns the rule. `GATE_PHASE=full` overrides per run (how gate machinery itself is
 pushed): it runs every stage, but Prettier still reads `.prettiercache`, so it is not a clean run
 (`rm -f .prettiercache && GATE_PHASE=full git push` is; CI starts without the cache). Phase 1 runs `verify:full` in the push; a pull request in CI runs `build`, and a Dependabot one runs `verify:ci`.
 
@@ -99,21 +99,21 @@ tests it removed. The three that scan every file under `scripts/` (`output-limit
 `npm test`, `npm run verify` and CI like any other: the `*.repo.test.mjs` halves of the tests that split, and the
 guards over this repository's configs. No push leaves a test out.
 
-| Check | Runs at phase 0 (scaffold) | Added when (the trigger) |
+| Check | Runs at phase 0 (this template repository) | Added when (the trigger) |
 | --- | --- | --- |
 | the phase-0 push gate (`verify:scaffold:push`) | yes — every push, ~10s | day one |
-| production build in the gate | no | the FIRST DEPLOY: flip `"phase": 1` in its own commit |
-| first-load JS budget (`size:check`) | no — it reads the build | same flip; limits and how to move them: `DECISIONS.md` § "First-load JS budget" |
-| prod-mode e2e | no | same flip — a prod boundary now exists |
-| Turbopack smoke (`smoke:dev`) | no — only the push runs it, a Dependabot pull request does not | same flip: the push runs it |
+| production build in the gate | no | a fork's first push (the marker), or phase 1 |
+| first-load JS budget (`size:check`) | no — it reads the build | same; limits and how to move them: `DECISIONS.md` § "First-load JS budget" |
+| prod-mode e2e | no | same — a fork has routes and browser specs from its first commit |
+| Turbopack smoke (`smoke:dev`) | no — only the push runs it, a Dependabot pull request does not | same: the push runs it |
 | coverage thresholds | already on (suite ships with real tests) | — |
-| cross-browser geometry (Firefox, WebKit) | no — `CROSS_BROWSER=1` is set by the push | same flip: the push runs every engine |
+| cross-browser geometry (Firefox, WebKit) | no — `CROSS_BROWSER=1` is set by the push | same: the push runs every engine |
 | mutation score (weekly CI) | unchanged by phases | — |
 
-The phase-1 push builds in production, so it needs a non-localhost `NEXT_PUBLIC_APP_URL`. The `.invalid` placeholder in `.env.example` keeps the gate green but bakes a fake origin, so a build you deploy needs the real one; the first deploy to a host that assigns its address only then needs two builds (`EXTENSIONS.md`, Phase 7 "Build once per environment").
+The full-gate push builds in production, so it needs a non-localhost `NEXT_PUBLIC_APP_URL`. The `.invalid` placeholder in `.env.example` keeps the gate green but bakes a fake origin, so a build you deploy needs the real one; the first deploy to a host that assigns its address only then needs two builds (`EXTENSIONS.md`, Phase 7 "Build once per environment").
 
 Measured here (`.gate-trace.log`, 2026-08-30 → 2026-09-11, 17 `verify:push` rows): a phase-0 push 9.9-12.7 s
-on seven runs, 20.7 and 33.7 s on two 2026-09-07 runs; the full chain (`GATE_PHASE=full`, or phase 1)
+on seven runs, 20.7 and 33.7 s on two 2026-09-07 runs; the full chain (`GATE_PHASE=full`, phase 1, or any push from a fork)
 23.4-30.2 s on 2026-08-30 and 37.7 s on 2026-09-06 — the `push` budget in `gate-tiers.json` is 45 s (the slowest observed full chain plus ~20%; the p90 of
 the 17 rows = 33.7 s, plus ~20 %, rounded to 5 s); `verify:measure` 12.0 s (18.7 s on a failing run); the
 mutation run 2m28s (`mutation.yml`).
@@ -178,7 +178,7 @@ die). `--kill-port` finds the holder of the port through `lsof`, so `lsof` must 
   measure moment: `npm run verify:measure -- e2e/layout-geometry.spec.ts`, or `npm run smoke:dev` for
   the dev-only content-stress fixture.
 - **A geometry invariant, a wrap guard, or anything about how text lays out** — measure with
-  `CROSS_BROWSER=1 npm run smoke:dev`; the phase-1 push, on every engine, is what gates it.
+  `CROSS_BROWSER=1 npm run smoke:dev`; the full-gate push, on every engine, is what gates it.
 - **Added or bumped a dependency** — `npm run audit:gate` and `npm run lock:age` (the network checks, and cheap; the new version must be older than `min-release-age` or carry an allowance).
 
 ---
