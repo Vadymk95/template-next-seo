@@ -95,5 +95,7 @@ pnpm-debug.log*
 /.gate-budget.json
 
 .gate-trace.log
+# Each step of a gate run writes its full output here; the terminal gets one line per green step
+/.gate-logs/
 
 .probe/

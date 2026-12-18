@@ -39,8 +39,7 @@ npm run bench:verify        # [bench command] times the gate stage by stage; `--
 # worker cap: vitest `--maxWorkers=2`; Playwright `--workers=2`
 # `verify:full` is the whole gate the phase-1 push runs; by hand it covers chromium only, so a run on every engine is `GATE_PHASE=full git push`
 # re-run after a red push: name the failed spec files; Playwright's `--last-failed` also re-runs the tests a capped run never reached, so use it only on a red that finished under the cap; vitest has no such record
-# directory option for a lane that does not `cd`: `npm run --prefix <dir> <script>`
-# the gate trace log: `.gate-trace.log` (gitignored)
+# directory option for a lane that does not `cd`: `npm run --prefix <dir> <script>`; the gate trace log: `.gate-trace.log` (gitignored)
 ```
 
 Every other script, one line each: `README.md` § Commands. The stages each gate script runs: `scripts/gate-tiers.json` (`checks.<name>.chain`). After cloning run `npm run prepare` once (`.npmrc` disables lifecycle scripts, so husky does not install itself, and `verify:iter` and `verify` fail loudly without hooks because a push from such a clone runs no gate; `min-release-age=3` is a dependency cooldown in DAYS, so an urgent new package needs `--min-release-age=0`; the lockfile obeys it too: `npm run lock:age` (a network-bound check) fails a changed `name@version` younger than the cooldown. Prefer waiting it out. An agent never runs the `--min-release-age=0` install and never edits `scripts/lock-age-allowlist.json` (an agent's classifier refuses both); the operator runs the bypass install and lists the row: a reason, and an expiry no later than the day the version is old enough on its own) and copy `.env.example` (`scripts/check-build-env.mjs` names the fix when the production build lacks `NEXT_PUBLIC_APP_URL`). Generate the route types once before the first commit too (`npx next typegen`): a fresh clone lacks the types of `next/root-params`, so the first commit that stages a file importing it fails with `no-unsafe-*` errors until then.
@@ -169,11 +168,9 @@ that review is the approval.
 
 `scripts/version-holds.json` is the register (range, reason, lift condition, evidence); `scripts/check-version-holds.mjs` runs in `verify` and fails a bump past a hold, a hold without its Dependabot `ignore`, and a hold on an absent package. One line per hold:
 
-- `vitest`, `@vitest/coverage-v8` stay `<5`: the Stryker vitest runner kills 0 of 48 mutants under vitest 5.
-- `typescript` stays `<6.1`: `typescript-eslint` peers `<6.1.0`, and a bump to 7 breaks `npm install` and `npm ci` with ERESOLVE.
+- `vitest`, `@vitest/coverage-v8` stay `<5`: the Stryker vitest runner kills 0 of 48 mutants under vitest 5; `typescript` stays `<6.1`: `typescript-eslint` peers `<6.1.0`, and a bump to 7 breaks `npm install` and `npm ci` with ERESOLVE.
 - `eslint`, `@eslint/js` stay `<11`: three plugins still peer ESLint `^9`, bridged by the `$eslint` entries in `overrides` (keep them; no `--legacy-peer-deps`); `settings.react.version` stays a literal, never `'detect'`.
-- `@types/node` stays `<25`: the types match `engines.node >=24`.
-- `oxlint` tilde-tracks `eslint-plugin-oxlint` (lockstep releases).
+- `@types/node` stays `<25`: the types match `engines.node >=24`; `oxlint` tilde-tracks `eslint-plugin-oxlint` (lockstep releases).
 - `overrides` in `package.json` are security floors WITH a major cap (`">=fixed <next-major"`): never remove one to quiet npm, never write one uncapped (`DECISIONS.md` § Advisory exceptions).
 
 ## Architecture and contracts
@@ -199,4 +196,4 @@ Locales or `routing.defaultLocale`; CSP, the nonce pipeline, the rate-limit matc
 - **Changes reach `master` through a pull request:** branch, push, open a PR, merge when CI is green. Here `master` carries a ruleset (`.github/ruleset.json`); in a FORK settings do not travel, so a direct push is unprotected until you switch the rules on (`README.md` § What your fork does not inherit).
 - **Brain docs, read on demand and never `@`-imported:** start at `.cursor/brain/READING_INDEX.md` (situation → the files that answer it), then `PROJECT_CONTEXT.md` (purpose, stack table), `MAP.md`, `SKELETONS.md` (danger zones), `VERIFICATION.md` (the mechanics, the phase table, what to run per change), `DECISIONS.md` (the why, one entry per decision). Check the work is still needed (`git log --oneline -15` and one grep), LOOK with `npm run probe` before inferring pixels, and name the files when you dispatch work to another agent. Which tool reads which file: § The tier law › Lanes › _Two tools, one file_.
 - **Replies:** end non-trivial work with `Confidence: HIGH | MEDIUM | LOW — reason`, cite `path/to/file.ts:LINE` for code claims, prefer editing to creating, no emojis unless asked.
-- **Maintaining this file:** add a rule when the same mistake happens twice, one line tied to the observed failure; prune stale lines; depth lives in `.cursor/brain/`.
+- **Maintaining this file:** add a rule when the same mistake happens twice, one line tied to the observed failure; prune stale lines; keep it at most 200 lines (`docs:check` fails above that); depth lives in `.cursor/brain/`.
