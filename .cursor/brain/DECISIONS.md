@@ -766,6 +766,7 @@ Why things are the way they are, one entry per decision. History lives in `git l
   - A required ruleset context no job produces: `docs:check` `rulesetContexts` against `.github/ruleset.json`; a
     context GitHub renders only at runtime prints one loud non-failing line.
 - **Status:** in force. `scripts/docs-check.mjs` is a shared file, byte-identical across the four templates.
+Superseded 2026-12-20: the iterate chain no longer runs `scripts/docs-trigger.mjs`; the commit hook is its only caller (`--staged`).
 
 ## Playwright `maxFailures: 10` on the gate run and in CI
 

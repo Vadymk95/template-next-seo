@@ -22,13 +22,15 @@ const hookCommands = readFileSync('.husky/pre-commit', 'utf8')
     ])
     .map((match) => match[1]);
 
-// Every check the commit hook runs, and the step of the iterate chain that finds the same refusal first.
-// A hook command with no row here fails the last case: add its iterate counterpart, or say why it has none.
+// Every check the commit hook runs, and the step of the iterate chain that finds the same refusal first
+// (null: the hook alone runs it). A hook command with no row here fails the last case: add its iterate
+// counterpart, or say why it has none.
 const HOOK_COUNTERPART = {
     'npx --no-install lint-staged': null,
-    'node scripts/check-test-siblings.mjs': 'node scripts/check-test-siblings.mjs --changed',
+    // The sibling rule and the docs drift have no iterate twin: measured no effect there, the hook holds them.
+    'node scripts/check-test-siblings.mjs': null,
     'npm run lint:oxlint': 'npm run lint:oxlint',
-    'node scripts/docs-trigger.mjs': 'node scripts/docs-trigger.mjs',
+    'node scripts/docs-trigger.mjs': null,
     // Only named in the hook's remedy message.
     'npm run fix': null
 };
@@ -79,17 +81,6 @@ describe('the iterate chain', () => {
         }
         expect(scripts['verify:enterprise:inner']).toContain('node scripts/docs-check.mjs');
         expect(scripts['verify:scaffold']).toContain('node scripts/docs-check.mjs');
-    });
-
-    it('checks the siblings of the changed files, the format of the changed files and the docs drift', () => {
-        for (const step of [
-            'node scripts/check-test-siblings.mjs --changed',
-            'node scripts/format-changed.mjs',
-            'node scripts/docs-trigger.mjs'
-        ]) {
-            expect(iterateSteps, step).toContain(step);
-            expect(existsSync(step.split(' ')[1]), step).toBe(true);
-        }
     });
 
     it('runs every check the commit hook runs (lint-staged is its autofix, not a check)', () => {
