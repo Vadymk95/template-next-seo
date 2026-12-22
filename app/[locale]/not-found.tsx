@@ -1,5 +1,3 @@
-'use client';
-
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
@@ -16,9 +14,9 @@ const NotFound = (): ReactElement => {
                 <h1 className="text-6xl font-bold">404</h1>
                 <h2 className="text-2xl font-semibold">{tErrors('page.404')}</h2>
                 <p className="text-muted-foreground">{tErrors('page.notFound')}</p>
-                <Link href="/">
-                    <Button>{tCommon('button.goBackHome')}</Button>
-                </Link>
+                <Button asChild>
+                    <Link href="/">{tCommon('button.goBackHome')}</Link>
+                </Button>
             </div>
         </div>
     );

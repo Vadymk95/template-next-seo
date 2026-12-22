@@ -4,25 +4,11 @@ import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
-import { API_PATHS, CSP_REPORTING_ENDPOINT_NAME } from './shared/constants';
 import { buildStaticContentSecurityPolicy } from './shared/lib/cspHeader';
-
-/*
- * The vendor groups below are `enforce: true`, so they take EVERY module under their `node_modules`
- * path, whatever its type. `next/font` generates its @font-face sheet from inside `node_modules/next`
- * (module type `css/mini-extract`), so `nextVendor` pulled that stylesheet into the `next-vendor` chunk
- * group. The App Router then listed the .css file among the root main files and emitted
- * `<script src="/_next/static/css/<hash>.css" async>` beside its `<link rel="stylesheet">`; under
- * `X-Content-Type-Options: nosniff` the browser refuses to run `text/css` and logs an error on every page.
- * Restricting the groups to JavaScript module types keeps the vendor split and leaves CSS to Next.
- */
-const JAVASCRIPT_MODULES = /^javascript\//;
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 const __rootDir = path.dirname(fileURLToPath(import.meta.url));
-
-const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 
 const nextConfig: NextConfig = {
     // `next dev` otherwise writes its own managed block into AGENTS.md when it detects a coding agent.
@@ -41,17 +27,13 @@ const nextConfig: NextConfig = {
                 key: 'Permissions-Policy',
                 value: 'camera=(), microphone=(), geolocation=()'
             },
-            {
-                key: 'Reporting-Endpoints',
-                value: `${CSP_REPORTING_ENDPOINT_NAME}="${API_PATHS.CSP_REPORT}"`
-            },
             { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
             { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' }
         ];
         if (process.env.NODE_ENV === 'production') {
             securityHeaders.push({
                 key: 'Strict-Transport-Security',
-                value: 'max-age=31536000; includeSubDomains; preload'
+                value: 'max-age=31536000; includeSubDomains'
             });
         }
         return [{ source: '/:path*', headers: securityHeaders }];
@@ -61,103 +43,18 @@ const nextConfig: NextConfig = {
     turbopack: {
         root: __rootDir
     },
-    // `verify` type-checks the same tree right before its build and sets the variable, so the build's own
-    // pass would only repeat it. A plain `npm run build` has no such step before it and keeps the check.
-    typescript: { ignoreBuildErrors: process.env.GATE_TYPECHECKED === '1' },
-    reactStrictMode: true,
     poweredByHeader: false,
-    images: {
-        formats: ['image/avif', 'image/webp'],
-        remotePatterns: [],
-        minimumCacheTTL: 60,
-        deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
-        imageSizes: [16, 32, 48, 64, 96, 128, 256, 384]
-    },
     experimental: {
-        serverActions: {
-            allowedOrigins: [appOrigin],
-            bodySizeLimit: '1mb'
-        },
         // `next dev` otherwise appends an upgrade-reminder block to AGENTS.md, the same write `agentRules`
         // turns off above.
-        agentUpgrade: false,
-        webVitalsAttribution: ['LCP', 'INP', 'CLS'],
-        optimizePackageImports: ['next-intl', '@hookform/resolvers', 'zod', 'lucide-react']
+        agentUpgrade: false
     },
     compiler: {
         // The logger writes its info, warn and error lines through the console method of that
         // name; `shared/lib/logger.test.ts` fails when this list misses one of them.
         removeConsole:
             process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn', 'info'] } : false
-    },
-    webpack: (config, { isServer, dev }) => {
-        if (!isServer && !dev) {
-            const originalSplitChunks = config.optimization?.splitChunks;
-            config.optimization = {
-                ...config.optimization,
-                splitChunks: {
-                    ...originalSplitChunks,
-                    maxInitialRequests: 25,
-                    minSize: 20000,
-                    maxSize: 244000,
-                    cacheGroups: {
-                        ...originalSplitChunks?.cacheGroups,
-                        default: false,
-                        vendors: false,
-                        reactVendor: {
-                            name: 'react-vendor',
-                            test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
-                            type: JAVASCRIPT_MODULES,
-                            priority: 40,
-                            reuseExistingChunk: true,
-                            enforce: true
-                        },
-                        nextVendor: {
-                            name: 'next-vendor',
-                            test: /[\\/]node_modules[\\/]next[\\/]/,
-                            type: JAVASCRIPT_MODULES,
-                            priority: 35,
-                            reuseExistingChunk: true,
-                            enforce: true
-                        },
-                        uiVendor: {
-                            name: 'ui-vendor',
-                            test: /[\\/]node_modules[\\/](@radix-ui|lucide-react|class-variance-authority|clsx|tailwind-merge)[\\/]/,
-                            type: JAVASCRIPT_MODULES,
-                            priority: 20,
-                            reuseExistingChunk: true,
-                            enforce: true
-                        },
-                        i18nVendor: {
-                            name: 'i18n-vendor',
-                            test: /[\\/]node_modules[\\/]next-intl[\\/]/,
-                            type: JAVASCRIPT_MODULES,
-                            priority: 20,
-                            reuseExistingChunk: true,
-                            enforce: true
-                        },
-                        formVendor: {
-                            name: 'form-vendor',
-                            test: /[\\/]node_modules[\\/](react-hook-form|@hookform[\\/]resolvers|zod)[\\/]/,
-                            type: JAVASCRIPT_MODULES,
-                            priority: 15,
-                            reuseExistingChunk: true,
-                            enforce: true
-                        },
-                        common: {
-                            name: 'common',
-                            minChunks: 2,
-                            priority: 10,
-                            reuseExistingChunk: true,
-                            minSize: 20000
-                        }
-                    }
-                }
-            };
-        }
-        return config;
-    },
-    productionBrowserSourceMaps: false
+    }
 };
 
 export default withNextIntl(nextConfig);

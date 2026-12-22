@@ -1,6 +1,5 @@
 /**
- * In-memory sliding-window rate limiting (Edge-safe, no server-only).
- * For middleware and tests. Server routes should prefer `@/shared/lib/rateLimit` for the server-only boundary.
+ * In-memory fixed-window rate limiting, per server instance. Used by `proxy.ts`.
  */
 
 export interface RateLimitRecord {

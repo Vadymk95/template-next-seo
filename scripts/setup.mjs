@@ -7,7 +7,6 @@ import { parseArgs } from 'node:util';
 
 // The one place that knows where the template states its name and title.
 const OLD_TITLE = 'Next.js SEO Template';
-const RATE_LIMIT_FILE = 'shared/lib/upstashRateLimit.ts';
 
 const fail = (message) => {
     console.error(`setup: ${message}`);
@@ -37,7 +36,6 @@ const spots = [
     ['package.json', nameKey(oldName), nameKey(name), 1],
     ['package-lock.json', nameKey(oldName), nameKey(name), 2],
     ['messages/en.json', inJson(OLD_TITLE), inJson(title), 4],
-    [RATE_LIMIT_FILE, `'${oldName}:ratelimit'`, `'${name}:ratelimit'`, 1],
     ['README.md', `# ${OLD_TITLE}\n`, `# ${title}\n`, 1],
     ['AGENTS.md', `# ${oldName} `, `# ${name} `, 1]
 ];

@@ -24,7 +24,7 @@ const put = (root, path, content) => {
     writeFileSync(join(root, path), content);
 };
 
-// A fake `.next` with one public route, in the shape of a webpack build's manifests (Next 16).
+// A fake `.next` with one public route, in the shape of a Turbopack build's manifests (Next 16).
 const makeBuild = ({ withChunk = true } = {}) => {
     const root = mkdtempSync(join(tmpdir(), 'bundle-budget-'));
     dirs.push(root);
@@ -32,11 +32,11 @@ const makeBuild = ({ withChunk = true } = {}) => {
     put(root, 'static/chunks/main.js', randomBytes(4000));
     if (withChunk) put(root, 'static/chunks/page.js', randomBytes(4000));
     put(root, 'app-path-routes-manifest.json', JSON.stringify({ '/[locale]/page': '/[locale]' }));
-    const chunks = ['1', 'static/chunks/page.js'];
+    const chunks = ['static/chunks/page.js'];
     put(
         root,
         'server/app/[locale]/page_client-reference-manifest.js',
-        `globalThis.__RSC_MANIFEST={"/[locale]/page":{"clientModules":{"m":{"chunks":${JSON.stringify(chunks)}}}}}`
+        `globalThis.__RSC_MANIFEST={"/[locale]/page":{"entryJSFiles":{"[project]/app/[locale]/page":${JSON.stringify(chunks)}}}}`
     );
     return root;
 };
