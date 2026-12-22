@@ -42,12 +42,12 @@ describe('getPublicEnv in production', () => {
 
     it('requires NEXT_PUBLIC_APP_URL', async () => {
         const { getPublicEnv: getProductionEnv } = await loadProductionEnv(undefined);
-        expect(() => getProductionEnv()).toThrow(/NEXT_PUBLIC_APP_URL is required in production/);
+        expect(() => getProductionEnv()).toThrow(/^NEXT_PUBLIC_APP_URL is required in production/);
     });
 
     it('rejects a localhost origin', async () => {
         const { getPublicEnv: getProductionEnv } = await loadProductionEnv('http://localhost:3000');
-        expect(() => getProductionEnv()).toThrow(/NEXT_PUBLIC_APP_URL must not be localhost/);
+        expect(() => getProductionEnv()).toThrow(/^NEXT_PUBLIC_APP_URL must not be localhost/);
     });
 
     it('accepts a public origin', async () => {

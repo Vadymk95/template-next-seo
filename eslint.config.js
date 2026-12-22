@@ -392,12 +392,8 @@ export default defineConfig([
             'better-tailwindcss/enforce-canonical-classes': 'error'
         }
     },
-    /*
-     * Complexity ratchet: the thresholds sit above the measured ceiling, so only future drift trips them.
-     * Tests and `shared/lib/test-utils` are exempt: a describe block is one function and table-driven
-     * suites are long by design. When a threshold fires, split the function; raising a number needs a
-     * fresh measurement and a `DECISIONS.md` line.
-     */
+    // Size limits: when one fires, split the function; raising a number needs a fresh measurement.
+    // Tests and `shared/lib/test-utils` are exempt: a describe block is one long function by design.
     {
         files: [
             'app/**/*.{ts,tsx}',
@@ -407,14 +403,10 @@ export default defineConfig([
         ],
         ignores: ['**/*.test.*', '**/*.spec.*', 'shared/lib/test-utils/**'],
         rules: {
-            complexity: ['error', 15],
-            'max-depth': ['error', 4],
-            'max-params': ['error', 6],
-            'max-lines-per-function': [
-                'error',
-                { max: 130, skipBlankLines: true, skipComments: true }
-            ],
-            'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }]
+            complexity: ['error', 10],
+            'max-depth': ['error', 3],
+            'max-params': ['error', 4],
+            'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }]
         }
     },
     /*

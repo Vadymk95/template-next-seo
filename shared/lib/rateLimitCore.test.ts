@@ -46,47 +46,63 @@ describe('checkRateLimit', () => {
     });
 
     it('opens a window, counts each allowed request and refuses the one after maxRequests', () => {
-        expect(checkRateLimit(map, 'ip', 5_000, WINDOW_MS, 3)).toBe(true);
+        expect(checkRateLimit(map, 'ip', 5_000, { windowMs: WINDOW_MS, maxRequests: 3 })).toBe(
+            true
+        );
         expect(map.get('ip')).toEqual({ count: 1, resetTime: 5_000 + WINDOW_MS });
-        expect(checkRateLimit(map, 'ip', 5_001, WINDOW_MS, 3)).toBe(true);
+        expect(checkRateLimit(map, 'ip', 5_001, { windowMs: WINDOW_MS, maxRequests: 3 })).toBe(
+            true
+        );
         expect(map.get('ip')?.count).toBe(2);
-        expect(checkRateLimit(map, 'ip', 5_002, WINDOW_MS, 3)).toBe(true);
+        expect(checkRateLimit(map, 'ip', 5_002, { windowMs: WINDOW_MS, maxRequests: 3 })).toBe(
+            true
+        );
         expect(map.get('ip')?.count).toBe(3);
 
-        expect(checkRateLimit(map, 'ip', 5_003, WINDOW_MS, 3)).toBe(false);
-        expect(checkRateLimit(map, 'ip', 5_004, WINDOW_MS, 3)).toBe(false);
+        expect(checkRateLimit(map, 'ip', 5_003, { windowMs: WINDOW_MS, maxRequests: 3 })).toBe(
+            false
+        );
+        expect(checkRateLimit(map, 'ip', 5_004, { windowMs: WINDOW_MS, maxRequests: 3 })).toBe(
+            false
+        );
     });
 
     it('does not count or extend the window on a refused request', () => {
-        checkRateLimit(map, 'ip', 1_000, WINDOW_MS, 1);
+        checkRateLimit(map, 'ip', 1_000, { windowMs: WINDOW_MS, maxRequests: 1 });
 
-        expect(checkRateLimit(map, 'ip', 30_000, WINDOW_MS, 1)).toBe(false);
+        expect(checkRateLimit(map, 'ip', 30_000, { windowMs: WINDOW_MS, maxRequests: 1 })).toBe(
+            false
+        );
 
         expect(map.get('ip')).toEqual({ count: 1, resetTime: 1_000 + WINDOW_MS });
     });
 
     it('still belongs to the same window at resetTime and opens a fresh one just after it', () => {
         const t0 = 10_000;
-        expect(checkRateLimit(map, 'ip', t0, 1_000, 1)).toBe(true);
+        expect(checkRateLimit(map, 'ip', t0, { windowMs: 1_000, maxRequests: 1 })).toBe(true);
 
-        expect(checkRateLimit(map, 'ip', t0 + 1_000, 1_000, 1)).toBe(false);
+        expect(checkRateLimit(map, 'ip', t0 + 1_000, { windowMs: 1_000, maxRequests: 1 })).toBe(
+            false
+        );
 
-        expect(checkRateLimit(map, 'ip', t0 + 1_001, 1_000, 1)).toBe(true);
+        expect(checkRateLimit(map, 'ip', t0 + 1_001, { windowMs: 1_000, maxRequests: 1 })).toBe(
+            true
+        );
         expect(map.get('ip')).toEqual({ count: 1, resetTime: t0 + 1_001 + 1_000 });
     });
 
     it('tracks keys independently', () => {
-        expect(checkRateLimit(map, 'a', 0, WINDOW_MS, 1)).toBe(true);
-        expect(checkRateLimit(map, 'a', 1, WINDOW_MS, 1)).toBe(false);
+        expect(checkRateLimit(map, 'a', 0, { windowMs: WINDOW_MS, maxRequests: 1 })).toBe(true);
+        expect(checkRateLimit(map, 'a', 1, { windowMs: WINDOW_MS, maxRequests: 1 })).toBe(false);
 
-        expect(checkRateLimit(map, 'b', 2, WINDOW_MS, 1)).toBe(true);
+        expect(checkRateLimit(map, 'b', 2, { windowMs: WINDOW_MS, maxRequests: 1 })).toBe(true);
         expect(map.get('b')).toEqual({ count: 1, resetTime: 2 + WINDOW_MS });
     });
 
     it('prunes expired records of other keys on every call', () => {
         map.set('stale', { count: 9, resetTime: 100 });
 
-        checkRateLimit(map, 'fresh', 200, WINDOW_MS, 5);
+        checkRateLimit(map, 'fresh', 200, { windowMs: WINDOW_MS, maxRequests: 5 });
 
         expect(map.has('stale')).toBe(false);
         expect(map.has('fresh')).toBe(true);

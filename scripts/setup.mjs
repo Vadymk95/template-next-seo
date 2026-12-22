@@ -1,12 +1,18 @@
 // One-off fork setup: npm run setup -- --name my-app --title "My App"
-// Renames the package and the product title, installs the git hooks (`.npmrc` turns install scripts
-// off), generates the route types the first lint needs, then deletes itself. Refuses a dirty tree.
+// Renames the package and the product title (the site description too), cuts the template's opening
+// from README.md, installs the git hooks (`.npmrc` turns install scripts off), generates the route
+// types the first lint needs, then deletes itself. Refuses a dirty tree.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 // The one place that knows where the template states its name and title.
 const OLD_TITLE = 'Next.js SEO Template';
+// The site description a search engine shows and the social cards carry: it becomes the title too.
+const OLD_DESCRIPTION =
+    'Production-ready React/Next.js foundation optimized for SEO and performance';
+// README.md holds the template's own opening between these two marks; setup cuts it, marks included.
+const [OPENING_START, OPENING_END] = ['<!-- template:start -->', '<!-- template:end -->'];
 
 const fail = (message) => {
     console.error(`setup: ${message}`);
@@ -36,7 +42,10 @@ const spots = [
     ['package.json', nameKey(oldName), nameKey(name), 1],
     ['package-lock.json', nameKey(oldName), nameKey(name), 2],
     ['messages/en.json', inJson(OLD_TITLE), inJson(title), 4],
+    ['messages/en.json', inJson(OLD_DESCRIPTION), inJson(title), 1],
     ['README.md', `# ${OLD_TITLE}\n`, `# ${title}\n`, 1],
+    ['README.md', OPENING_START, OPENING_START, 1],
+    ['README.md', OPENING_END, OPENING_END, 1],
     ['AGENTS.md', `# ${oldName} `, `# ${name} `, 1]
 ];
 for (const [file, from, , count] of spots) {
@@ -44,11 +53,16 @@ for (const [file, from, , count] of spots) {
     if (found !== count)
         fail(`${file} holds ${String(found)} of ${from}, expected ${String(count)}`);
 }
+if (read('README.md').indexOf(OPENING_START) > read('README.md').indexOf(OPENING_END)) {
+    fail('README.md holds the end mark before the start mark');
+}
 for (const [file, from, to] of spots)
     files.set(
         file,
         read(file).replaceAll(from, () => to)
     );
+const [before, rest] = read('README.md').split(OPENING_START);
+files.set('README.md', before + rest.split(OPENING_END)[1].trimStart());
 for (const [file, text] of files) writeFileSync(file, text);
 
 execFileSync('npm', ['run', 'prepare'], { stdio: 'inherit' });

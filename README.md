@@ -1,12 +1,10 @@
 # Next.js SEO Template
 
+<!-- template:start -->
+
+A Next.js 16 App Router starter built for search: server-rendered pages under a `[locale]` segment (next-intl), per-page metadata, social cards, sitemap and robots, a Content-Security-Policy, and rate limiting. React 19, TypeScript 6, Tailwind v4, Vitest and Playwright.
+
 Press **Use this template**, then choose **Private**. Do not press Fork: a fork of a public repository is always public.
-
-A Next.js 16 App Router starter built for search: server-rendered pages under a `[locale]` segment (next-intl), per-page metadata, social cards, sitemap and robots, a Content-Security-Policy, and rate limiting. React 19, TypeScript 6, Tailwind v4, Vitest and Playwright. One command, `npm run verify`, runs every check, at push and in CI.
-
-## Start a project
-
-Needs Node 24.15+ (`nvm use` reads `.nvmrc`), npm 11.10+ and git. gitleaks is optional locally: the push hook scans with it when it is installed, CI always does.
 
 1. Clone your new repository and run:
 
@@ -14,11 +12,17 @@ Needs Node 24.15+ (`nvm use` reads `.nvmrc`), npm 11.10+ and git. gitleaks is op
     npm install && npm run setup -- --name my-app --title "My App"
     ```
 
-    It renames the package and the product title in `messages/en.json`, installs the git hooks (`.npmrc` turns install scripts off, so `npm install` alone installs none), generates the route types, then deletes itself. It refuses a dirty working tree. Review `git diff`, then commit.
+    It renames the package and the product title (the site description too) in `messages/en.json`, installs the git hooks (`.npmrc` turns install scripts off, so `npm install` alone installs none), generates the route types, then deletes itself. It refuses a dirty working tree. Review `git diff`, then commit.
 
-2. Enable Actions: open the Actions tab of your repository and switch workflows on if GitHub asks.
-3. Open a first pull request and merge it once both checks, `verify` and `secrets`, have reported. A required check that never reported stays Pending, so the ruleset comes after this step, not before.
-4. Import the ruleset from `.github/ruleset.json`: Settings, Rules, Rulesets, New ruleset, Import a ruleset. Or with the GitHub CLI:
+<!-- template:end -->
+
+Needs Node 24.15+ (`nvm use` reads `.nvmrc`), npm 11.10+ and git. gitleaks is optional locally: the push hook scans with it when it is installed, CI always does. One command, `npm run verify`, runs every check, at push and in CI.
+
+## After setup
+
+1. Enable Actions: open the Actions tab of your repository and switch workflows on if GitHub asks.
+2. Open a first pull request and merge it once both checks, `verify` and `secrets`, have reported. A required check that never reported stays Pending, so the ruleset comes after this step, not before.
+3. Import the ruleset from `.github/ruleset.json`: Settings, Rules, Rulesets, New ruleset, Import a ruleset. Or with the GitHub CLI:
 
     ```bash
     gh api --method POST repos/OWNER/REPO/rulesets --input .github/ruleset.json
@@ -26,8 +30,7 @@ Needs Node 24.15+ (`nvm use` reads `.nvmrc`), npm 11.10+ and git. gitleaks is op
 
     It protects the default branch and requires `verify` and `secrets`. It asks for no approving review, because the author of a pull request cannot approve it and a sole owner would block every merge; a team sets `required_approving_review_count` to 1 in its own copy first. **A ruleset does not work on a private repository on [GitHub Free](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).** There, nothing blocks a push to the default branch: the pre-push hook is the gate, so merge only on a green CI by hand. To get enforcement, make the repository public or move to a paid plan.
 
-5. Write your first real page and set your site copy (below).
-6. Deploy (below).
+4. Write your first real page and set your site copy (below), then deploy (below).
 
 ## Commands
 
@@ -39,7 +42,7 @@ npm run test:e2e     # Playwright, Chromium, against the last build (npm run bui
 npm run verify       # the whole check
 ```
 
-`npm run verify` is the one check; its steps are the script in `package.json`. CI also runs `npm run audit`. Hooks: lint-staged on commit, commitlint on the message, `verify` on push.
+The steps of `verify` are the script in `package.json`. CI also runs `npm run audit`. Hooks: lint-staged on commit, commitlint on the message, `verify` on push.
 
 ## NEXT_PUBLIC_APP_URL
 
@@ -55,7 +58,6 @@ Next inlines every `NEXT_PUBLIC_*` value into the JavaScript bundle during `next
 - **Rate limiting** covers `/api` and Server Actions, in memory per instance, and only with `TRUSTED_IP_HEADER` set to the header your host overwrites with the client address (`x-vercel-forwarded-for` is the default on Vercel; `cf-connecting-ip` behind Cloudflare; `x-real-ip` behind an nginx that sets it). Without it there is no limit and production logs one warning. For several instances use the rate-limit rule of your platform (a firewall rule) or a shared store.
 - **CSP violations** are not collected. To collect them, add a `Reporting-Endpoints` header and a `report-to` directive that point at a reporting service.
 - **Web Vitals** are not sent anywhere. To measure them, call `useReportWebVitals` from `next/web-vitals` in a client component and send the metrics to your own service.
-- Set `NEXT_PUBLIC_APP_URL` for the production build, as above.
 
 ## What setup does not do
 
