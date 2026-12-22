@@ -39,7 +39,7 @@ npm run test:e2e     # Playwright, Chromium, against the last build (npm run bui
 npm run verify       # the whole check
 ```
 
-`npm run verify` is: hooks check, types, ESLint, format, unit tests, build, bundle budget, Chromium install, browser tests. CI also runs `npm run audit`. Hooks: lint-staged on commit, commitlint on the message, `verify` on push.
+`npm run verify` is the one check; its steps are the script in `package.json`. CI also runs `npm run audit`. Hooks: lint-staged on commit, commitlint on the message, `verify` on push.
 
 ## NEXT_PUBLIC_APP_URL
 

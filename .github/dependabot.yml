@@ -24,14 +24,12 @@ updates:
               # The vitest packages must never be split across groups; the group above owns them.
               exclude-patterns: ['vitest', '@vitest/*']
       # Every ignore is a version hold: lift it when its reason is gone, or it withholds security patches.
-      # typescript stays inside typescript-eslint's peer range. eslint and @eslint/js stay inside the
+      # typescript stays inside typescript-eslint's peer range. eslint stays inside the
       # peers of eslint-plugin-react and eslint-plugin-jsx-a11y. @types/node follows engines.node.
       ignore:
           - dependency-name: typescript
             versions: ['>=6.1']
           - dependency-name: eslint
-            versions: ['>=11']
-          - dependency-name: '@eslint/js'
             versions: ['>=11']
           - dependency-name: '@types/node'
             versions: ['>=25']

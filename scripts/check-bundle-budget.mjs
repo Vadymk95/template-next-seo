@@ -18,7 +18,7 @@
  * scripts the prerendered HTML of both public routes loads, file for file, polyfill apart.
  *
  * Sizes are brotli (`zlib.brotliCompressSync`, default quality), the transfer size, and 1 KB = 1024
- * bytes. Limits live in `scripts/bundle-budget.json`: measured + at most 10%, rounded up to a whole KB,
+ * bytes. Limits live in `scripts/bundle-budget.json`: measured + at most 10%, rounded down to a whole KB,
  * with the measurement recorded in `.cursor/brain/DECISIONS.md`.
  *
  * Fail closed: a missing manifest, a chunk that is not on disk, no public route or an empty shared set

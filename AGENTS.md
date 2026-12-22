@@ -92,7 +92,7 @@ Pure computation that decides money, dates, access or a status is a utility with
 
 ## Held packages
 
-Each `ignore` in `.github/dependabot.yml` is a hold: `typescript` `<6.1`, `eslint` and `@eslint/js` `<11`, `@types/node` `<25`. Never `--legacy-peer-deps`; `settings.react.version` stays a literal, never `'detect'` (it throws under ESLint 10). Lift a hold, and delete its `ignore`, in the commit that its reason goes away. The reasons and the way back are in `.cursor/brain/DECISIONS.md`.
+Each `ignore` in `.github/dependabot.yml` is a hold: `typescript` `<6.1`, `eslint` `<11`, `@types/node` `<25`. Never `--legacy-peer-deps`; `settings.react.version` stays a literal, never `'detect'` (it throws under ESLint 10). Lift a hold, and delete its `ignore`, in the commit that its reason goes away. The reasons and the way back are in `.cursor/brain/DECISIONS.md`.
 
 ## Bans for agents
 
