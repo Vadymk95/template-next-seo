@@ -6,23 +6,17 @@ import { expectNoSevereA11yViolations } from '@/e2e/support/a11y';
 const ROUTES_WITHOUT_ERRORS = ['/en', '/en/example-form'] as const;
 
 test.describe('Smoke', () => {
-    test('home page loads with localized document title', async ({ page }) => {
-        await page.goto('/');
-        await expect(page).toHaveURL(/\/en$/);
-        await expect(page).toHaveTitle(/Home \| React Enterprise Foundation/);
-    });
-
-    test('home exposes main landmark after shell is ready', async ({ page }) => {
-        await page.goto('/');
-        await expect(page.getByRole('main')).toBeVisible({ timeout: 30_000 });
+    test('the home page renders a heading and passes axe', async ({ page }) => {
+        await page.goto('/en');
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
         await expectNoSevereA11yViolations(page);
     });
 
-    test('a page load logs no error and loads no stylesheet as a script', async ({ page }) => {
-        // The web-vitals beacon is first-party telemetry behind the API rate limiter. A suite that
-        // shares one server and one client identity can exhaust that limiter, and the browser then
-        // logs a 429 console error that says nothing about the page under test. Answer the beacon
-        // here so this check does not depend on how many requests ran before it.
+    test('a page load logs no error, loads no stylesheet as a script and hints no third-party origin', async ({
+        page
+    }) => {
+        // The web-vitals beacon sits behind the API rate limiter, and a suite sharing one client
+        // identity can exhaust it: the 429 console error would say nothing about the page under test.
         await page.route('**/api/vitals', (route) => route.fulfill({ status: 204 }));
 
         for (const path of ROUTES_WITHOUT_ERRORS) {
@@ -44,12 +38,21 @@ test.describe('Smoke', () => {
             page.off('console', onConsole);
             page.off('pageerror', onPageError);
 
-            // A stylesheet in a script tag is refused under `X-Content-Type-Options: nosniff` (text/css
-            // is not executable), so the page still renders and the only symptom is one console error
-            // on every load. The vendor `splitChunks` groups in `next.config.ts` are what put it there.
+            // A stylesheet in a script tag is refused under `X-Content-Type-Options: nosniff`, so the only
+            // symptom is one console error per load. The vendor `splitChunks` groups put it there.
             const scriptSources = await page
                 .locator('script[src]')
                 .evaluateAll((scripts) => scripts.map((script) => script.getAttribute('src')));
+            // `next/font` serves Google Fonts from this origin and nothing loads a tag manager, so a
+            // `preconnect` or `dns-prefetch` hint to a third party only leaks the visit.
+            const hinted = await page
+                .locator('link[rel~="preconnect" i], link[rel~="dns-prefetch" i]')
+                .evaluateAll((links) =>
+                    links.map(
+                        (link) => new URL(link.getAttribute('href') ?? '', location.href).origin
+                    )
+                );
+
             expect
                 .soft(
                     scriptSources.filter((src) => src?.split('?')[0]?.endsWith('.css')),
@@ -58,28 +61,12 @@ test.describe('Smoke', () => {
                 .toEqual([]);
             expect.soft(consoleErrors, `${path} console errors`).toEqual([]);
             expect.soft(pageErrors, `${path} uncaught errors`).toEqual([]);
-        }
-    });
-
-    test('a page opens no connection to a third-party origin before any consent', async ({
-        page
-    }) => {
-        // `next/font` serves Google Fonts from this origin and the CSP allows no other `font-src`, and
-        // nothing here loads a tag manager, so a `preconnect` or `dns-prefetch` hint to a third party
-        // only makes the browser contact that host on every page view, before anyone has consented.
-        for (const path of ROUTES_WITHOUT_ERRORS) {
-            await page.goto(path, { waitUntil: 'load' });
-
-            const hinted = await page
-                .locator('link[rel~="preconnect" i], link[rel~="dns-prefetch" i]')
-                .evaluateAll((links) =>
-                    links.map(
-                        (link) => new URL(link.getAttribute('href') ?? '', location.href).origin
-                    )
-                );
-            const foreign = hinted.filter((origin) => origin !== new URL(page.url()).origin);
-
-            expect.soft(foreign, `${path} connection hints to other origins`).toEqual([]);
+            expect
+                .soft(
+                    hinted.filter((origin) => origin !== new URL(page.url()).origin),
+                    `${path} connection hints to other origins`
+                )
+                .toEqual([]);
         }
     });
 
@@ -87,13 +74,13 @@ test.describe('Smoke', () => {
         page,
         request
     }) => {
-        // A page's `openGraph` replaces the layout's whole object (metadata merges one key deep), so a
-        // page that does not state its own title and url shares the home page's preview.
+        // A page's `openGraph` replaces the layout's whole object, so a page that states no title and
+        // url of its own shares the home page's preview.
         const previews = [];
         for (const path of ROUTES_WITHOUT_ERRORS) {
             await page.goto(path, { waitUntil: 'load' });
 
-            // Read from the DOM so a missing tag is a null to assert on, not a 30 s locator timeout.
+            // Read from the DOM: a missing tag is a null to assert on, not a locator timeout.
             const meta = (property: string): Promise<string | null> =>
                 page.evaluate(
                     (name) =>

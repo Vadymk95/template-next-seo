@@ -6,5 +6,7 @@ test.describe('Health API', () => {
         expect(res.ok()).toBeTruthy();
         const json = (await res.json()) as { status?: string };
         expect(json.status).toBe('ok');
+        // Only proxy.ts adds the nonce policy: the header proves the proxy ran for /api, and so did its rate limit.
+        expect(res.headers()['content-security-policy']).toContain("'strict-dynamic'");
     });
 });

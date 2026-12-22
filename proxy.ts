@@ -135,16 +135,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         return rateResponse;
     }
 
-    const isDevPath = pathname.startsWith('/dev');
-    if (process.env.NODE_ENV === 'production' && isDevPath) {
-        return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    }
-
     const isApi = pathname.startsWith('/api/');
     const isDev = process.env.NODE_ENV !== 'production';
 
-    if (isApi || isDevPath) {
-        // API + /dev are dynamic: per-request nonce CSP works because Next renders
+    if (isApi) {
+        // API routes are dynamic: per-request nonce CSP works because Next renders
         // each request fresh and (when forwarded via x-nonce on request headers)
         // automatically attaches `nonce="..."` to its emitted inline scripts.
         const nonce = generateNonce();
@@ -166,10 +161,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // per page. The static CSP in `next.config.ts` headers() therefore allows
     // `'unsafe-inline'` for `script-src` — required by Next 16 RSC inline
     // bootstrap scripts on ISR routes. Trade-off documented in
-    // .cursor/brain/DECISIONS.md ("Content Security Policy: nonce on dynamic routes").
+    // .cursor/brain/DECISIONS.md.
     return intlMiddleware(request);
 }
 
 export const config = {
-    matcher: ['/api/:path*', '/dev/:path*', '/((?!_next|_vercel|api|dev|.*\\..*).*)']
+    matcher: ['/api/:path*', '/((?!_next|_vercel|api|.*\\..*).*)']
 };

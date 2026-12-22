@@ -1,33 +1,32 @@
-# Security Requirements — template-next-seo
+# Security requirements
 
-Unlike the static templates, this app sets its own headers: **the security headers and the Content Security Policy live in code**, not on a CDN.
+Where the headers live, the lines for sessions and money, and what to check before production. To report a vulnerability in the template itself, see `SECURITY.md`.
 
 ## Where it is
 
-| Concern                                | Home                                                                      |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| Security headers, incl. the static CSP | `next.config.ts` → `headers()`                                            |
-| CSP string                             | `shared/lib/cspHeader.ts` (`buildStaticContentSecurityPolicy(isDev)`)     |
-| CSP violation reports                  | the endpoint named by `CSP_REPORTING_ENDPOINT_NAME` in `shared/constants` |
-| Request-time work (nonce, redirects)   | `proxy.ts`                                                                |
-| Core Web Vitals in production          | `app/WebVitalsReporter.tsx` (`useReportWebVitals`: LCP, CLS, INP)         |
+This app sets its own headers: they live in code, not on a CDN. Change the header set only in these files; a header added anywhere else is a second source of truth.
 
-Change the header set only in those files; a header added anywhere else is a second source of truth.
+| Concern                                | Home                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| Security headers, incl. the static CSP | `next.config.ts`, `headers()`                                                |
+| CSP strings (static and nonce)         | `shared/lib/cspHeader.ts`                                                    |
+| Nonce CSP for `/api`, rate limit       | `proxy.ts`                                                                   |
+| CSP violation reports                  | the endpoint named by `CSP_REPORTING_ENDPOINT_NAME` in `shared/constants.ts` |
 
-## 🔑 Session, tokens and money
+Document routes are cached, so their policy allows `'unsafe-inline'` scripts; the nonce policy covers `/api` only. Why, and why zod runs jitless: `AGENTS.md` and `.cursor/brain/DECISIONS.md`. Do not set `X-XSS-Protection`: it is deprecated.
 
-- **The session token lives in an `HttpOnly; Secure; SameSite=Lax` cookie set by the server.** The app never reads it and never stores it: no `localStorage`, no `sessionStorage`, no in-memory copy handed around. Identity comes from an endpoint (`GET /me`-shaped), never from parsing a cookie.
-- **Across apps the cookie is the contract, not a store.** When this app runs under a path of a larger product (one reverse proxy, `/app/*` per app), the cookie scope (`Domain`, `Path`) is all that is shared. No common Redux/Zustand store across apps; cross-app signals go through a versioned `CustomEvent` on `window`.
-- **Thin client, no client-side pricing.** The client never computes, corrects or submits a price, discount or total it derived itself; it sends an intent or an id and renders what the server returns. Money is validated on the server; the boundary adapter (`.cursor/rules/resilience.mdc` § 5) parses the response once.
+## Session, tokens and money
+
+- **The session token lives in an `HttpOnly; Secure; SameSite=Lax` cookie set by the server.** The app never reads it and never stores it: no `localStorage`, no `sessionStorage`, no in-memory copy handed around. Identity comes from an endpoint (`GET /me` shaped), never from parsing a cookie.
+- **Thin client, no client-side pricing.** The client never computes, corrects or submits a price, discount or total it derived itself; it sends an intent or an id and renders what the server returns. Money is validated on the server.
 - **Third-party scripts** (payments, analytics) load only from origins listed in the CSP, never with `'unsafe-inline'`.
+- **COOP and CORP are `same-origin`** and can break OAuth popup flows: use same-tab redirects, or relax the header only for the route that needs a popup.
+- **`NEXT_PUBLIC_*` is public.** It is inlined into the client bundle: no secret, key or private endpoint behind that prefix.
 
-## ✅ Pre-deployment checklist
+## Before production
 
-- [ ] `curl -I` on the deployed origin shows `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`
-- [ ] The CSP has no `'unsafe-inline'` for scripts in production (`isDev` off)
-- [ ] Every third-party origin the app loads is listed in the CSP; the violation endpoint receives reports
-- [ ] `X-XSS-Protection` is **not** set (deprecated)
-- [ ] No token in `localStorage` / `sessionStorage`; no price arithmetic in the client
-- [ ] Headers scanned once with [Security Headers Scanner](https://securityheaders.com/)
-
-Open item, with its trigger: a production e2e assertion on the CSP header does not exist yet; add it the first time the header set changes after the first deploy.
+- [ ] `curl -I` on the deployed origin shows `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
+- [ ] `NEXT_PUBLIC_APP_URL` is the real origin, not localhost and not the `.invalid` placeholder, in the production build.
+- [ ] Every third-party origin the app loads is listed in the CSP, and the violation endpoint receives reports.
+- [ ] No token in `localStorage` or `sessionStorage`; no price arithmetic in the client.
+- [ ] Upstash variables are set when more than one instance runs, and `RATE_LIMIT_TRUST_PROXY` matches the host.

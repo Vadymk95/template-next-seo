@@ -6,7 +6,6 @@ import nextTypescript from 'eslint-config-next/typescript';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
 import pluginImport from 'eslint-plugin-import-x';
-import oxlintPlugin from 'eslint-plugin-oxlint';
 import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import pluginReact from 'eslint-plugin-react';
 import reactWebApi from 'eslint-plugin-react-web-api';
@@ -15,12 +14,10 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-import { cssFingerprint } from './scripts/css-fingerprint.mjs';
-
-/** The stylesheet both Tailwind lint rule families read (their settings and the cache fingerprint below). */
+/** The stylesheet both Tailwind lint rule families read. */
 const TAILWIND_ENTRY = './app/globals.css';
 
-/** Prefer `@/` over parent-relative imports (aligned with template-1). */
+/** Prefer `@/` over parent-relative imports. */
 const parentRelativeImportPatternGroup = {
     group: [
         '../*',
@@ -48,34 +45,23 @@ const reactRecommended = {
 
 export default defineConfig([
     globalIgnores([
-        '.next-dev',
         '.next',
-        // A crashed Stryker run leaves its sandbox behind; the gate must never lint a copy of the repo.
-        '.stryker-tmp',
         'dist',
         'node_modules',
         'playwright-report',
         'test-results',
         'blob-report',
         'playwright/.cache',
-        'public/mockServiceWorker.js',
         'next-env.d.ts',
         'postcss.config.mjs',
-        // `.cursor/` is tracked for the rules and templates, so a throwaway script an agent leaves there
-        // is an untracked file the linters would pick up and red the iterate chain with. Nothing under it
-        // is product code.
+        // Nothing under `.cursor/` is product code.
         '.cursor',
-        // An agent worktree created under the repository root is a full SECOND CHECKOUT, and every
-        // ignore above is root-anchored, so its copies walk straight past them. Same class as the
-        // `.stryker-tmp` line - the gate must never lint a copy of the repo - and measured with a
-        // probe file on 2026-09-13: without this line eslint linted the copy as if it were ours.
-        // The rule stays that agent worktrees belong OUTSIDE the repository; this line is what
-        // makes the gate independent of anyone remembering it.
+        // An agent worktree under the repository root is a full second checkout, and the ignores above
+        // are root-anchored, so its copies would be linted as ours.
         '.claude/worktrees'
     ]),
     ...nextCoreWebVitals,
     ...nextTypescript,
-    oxlintPlugin.configs['flat/all'],
     // ─── Suppressions must carry their reason ────────────────────────────
     // A bare `// eslint-disable-next-line <rule>` passed the whole gate: nothing
     // asked why. Every directive now needs a `-- reason`, and a blanket
@@ -94,9 +80,6 @@ export default defineConfig([
         files: ['**/*.{ts,tsx}'],
         // The type-checked presets bring the type-aware rules (await-thenable,
         // no-unnecessary-type-assertion, no-unsafe-*, prefer-nullish-coalescing, ...).
-        // They sit AFTER the oxlint block on purpose: `flat/all` switches off every rule
-        // oxlint implements, including ones the oxlint run never enables
-        // (`ban-ts-comment` among them), so the presets must win back.
         extends: [tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],
         plugins: {
             'import-x': pluginImport,
@@ -155,26 +138,24 @@ export default defineConfig([
                     zones: [
                         {
                             target: './shared',
-                            from: ['./app', './features', './entities'],
-                            message:
-                                'FSD: shared is the lowest layer; it must not import from app, features, or entities.'
-                        },
-                        {
-                            target: './entities',
                             from: ['./app', './features'],
-                            message: 'FSD: entities may only import from shared.'
+                            message:
+                                'FSD: shared is the lowest layer; it must not import from app or features.'
                         },
                         {
                             target: './features',
                             from: ['./app'],
                             except: ['./actions'],
                             message:
-                                'FSD: features may only import from entities/shared; the only allowed app import is a Server Action from app/actions.'
+                                'FSD: features may only import from shared; the only allowed app import is a Server Action from app/actions.'
                         }
                     ]
                 }
             ],
             'no-console': 'error',
+            eqeqeq: ['error', 'always'],
+            // `dangerouslySetInnerHTML` is an injection sink, and the CSP allows inline script on cached pages.
+            'react/no-danger': 'error',
 
             // ─── Empty catch ─────────────────────────────────────────────────
             // A swallowed error ships silently. Every catch needs real handling or a
@@ -186,8 +167,8 @@ export default defineConfig([
             // trivial (-1,0,1,2), universal units (60 s/min, 1000 ms/s, 100 %),
             // and the HTTP status codes. A status code is a standard table, not
             // domain magic — `{ status: 404 }` is self-documenting at the use
-            // site, which this repo's constants ADR names as a reason NOT to
-            // extract. Naming 20 of them would add indirection, not insight.
+            // site, which is a reason not to extract. Naming 20 of them would add
+            // indirection, not insight.
             // `type Gap = 3 | 5` is a name already, so a numeric literal type declared as an alias
             // passes; the same union written inline in a property type still counts: name it as an alias.
             '@typescript-eslint/no-magic-numbers': [
@@ -308,22 +289,6 @@ export default defineConfig([
             ]
         }
     },
-    // Both Tailwind rule families below read the stylesheet on their own, and ESLint's cache keys on the
-    // linted file and the resolved config, never on a file a rule opens itself: after a token or utility
-    // change a cached run replays the verdicts of the old stylesheet (reproduced: a `@utility` added to
-    // `app/globals.css` left the cached run green while a fresh run reported a class-order error).
-    // `settings` is part of that key, so a fingerprint of the stylesheet, the local files it imports and
-    // the installed version of each package it imports re-lints exactly the files these rules cover.
-    // How the hash is built: `scripts/css-fingerprint.mjs`.
-    {
-        files: ['**/*.tsx'],
-        settings: {
-            tailwindCssFingerprint: cssFingerprint({
-                root: import.meta.dirname,
-                entry: TAILWIND_ENTRY
-            })
-        }
-    },
     {
         files: ['**/*.tsx'],
         plugins: { tailwindcss: tailwind },
@@ -381,7 +346,7 @@ export default defineConfig([
     // Next types the `webpack(config)` callback's `config` as `any`
     // (`NextJsWebpackConfig` in next/dist/server/config-shared.d.ts), so every
     // read of it is "unsafe"; `headers()` must return a Promise per `NextConfig`.
-    // `next.config.ts` is also the frozen CSP surface (AGENTS.md invariant 7, edits
+    // `next.config.ts` is also the frozen CSP surface (frozen security surface, see AGENTS.md; edits
     // are ask-gated), which is why the rules are relaxed here instead of the file edited.
     {
         files: ['next.config.ts'],
@@ -392,7 +357,7 @@ export default defineConfig([
             '@typescript-eslint/require-await': 'off'
         }
     },
-    // `proxy.ts` is the frozen nonce pipeline (AGENTS.md invariant 7, edits are
+    // `proxy.ts` is the frozen nonce pipeline (frozen security surface, see AGENTS.md; edits are
     // ask-gated). `generateNonce` indexes a fixed-length `Uint8Array` it just
     // allocated, so `bytes[i]!` cannot be undefined. Drop this entry when the file
     // is next opened for a gated change and the loop becomes `for...of`.
@@ -414,7 +379,7 @@ export default defineConfig([
     },
     {
         ...tseslint.configs.disableTypeChecked,
-        files: ['e2e/**/*.ts', 'playwright.config.ts', 'playwright.dev.config.ts'],
+        files: ['e2e/**/*.ts', 'playwright.config.ts'],
         languageOptions: {
             ...tseslint.configs.disableTypeChecked.languageOptions,
             globals: { ...globals.node }
@@ -447,19 +412,10 @@ export default defineConfig([
         }
     },
     /*
-     * Complexity ratchet — thresholds sit ABOVE the measured ceiling, so the tree is
-     * clean today and only future drift can trip them. Measured 2026-08-09 over
-     * app/features/shared/i18n excluding tests (ESLint API probe, every rule warn-zero):
-     *   complexity              max 12  (worst: app/api/csp-report/route.ts, features/example-form/ui/ExampleForm.tsx)
-     *   max-depth               max 3
-     *   max-params              max 5   (worst: shared/lib/rateLimitCore.ts)
-     *   max-lines-per-function  max 102 (worst: features/example-form/ui/ExampleForm.tsx)
-     *   max-lines               max 143 (worst: app/dev/ui/content-stress/ContentStressPage.tsx)
-     * Tests and shared/lib/test-utils are exempt on purpose: a describe block is one
-     * function and table-driven suites are long by design, so these rules there would
-     * only teach people to split tests for the linter's sake. When a threshold fires,
-     * the first answer is to split the function, not to raise the number; raising it
-     * needs a fresh measurement and a DECISIONS.md line ("Complexity ratchet" entry).
+     * Complexity ratchet: the thresholds sit above the measured ceiling, so only future drift trips them.
+     * Tests and `shared/lib/test-utils` are exempt: a describe block is one function and table-driven
+     * suites are long by design. When a threshold fires, split the function; raising a number needs a
+     * fresh measurement and a `DECISIONS.md` line.
      */
     {
         files: [

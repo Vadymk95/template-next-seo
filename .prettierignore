@@ -6,15 +6,9 @@ build
 coverage
 *.lock
 package-lock.json
+.husky/_
+test-results
+playwright-report
+blob-report
 .claude
 .cursor
-intl-migration.md
-
-# Stryker sandboxes: a crashed mutation run leaves one behind, and the gate must not lint a copy of the repo
-.stryker-tmp/
-
-# release-please wrote this file until 2026-12-17, in its own markdown dialect (`*` bullets, no blank
-# line after the heading), and is gone. Prettier prefers `-`, so the format check rejected it on the
-# first push after a release - a red gate on a file nobody edited. The file stays as history in that
-# dialect, so the checker stays off it.
-CHANGELOG.md

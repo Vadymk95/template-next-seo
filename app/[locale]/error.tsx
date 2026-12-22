@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, type ReactElement } from 'react';
 
 import { logger } from '@/shared/lib/logger';
-import { Button } from '@/shared/ui';
+import { Button } from '@/shared/ui/button';
 
 const Error = ({
     error,

@@ -5,8 +5,8 @@ import { requireLocale } from '@/i18n/request-locale';
 
 /*
  * The social preview image for the `[locale]` segment (the home page). Next adds `og:image` and
- * `twitter:image` from this file on its own, so a page needs no `images` entry. TEMPLATE PLACEHOLDER
- * (restyle on fork): the layout below is a plain site-name card. A page that needs its own picture
+ * `twitter:image` from this file on its own, so a page needs no `images` entry. The layout below is a
+ * plain site-name card to restyle on a fork. A page that needs its own picture
  * gets its own `opengraph-image.tsx` next to its `page.tsx`.
  *
  * A page that states its own `openGraph` (see `buildPageMetadata`) replaces the layout's object,

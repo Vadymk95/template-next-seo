@@ -18,7 +18,7 @@ const publicEnvSchema = z.object({
                   error: 'NEXT_PUBLIC_APP_URL is required in production (drives metadataBase / sitemap / robots / hreflang).'
               })
               .refine((value) => !value.includes('localhost') && !value.includes('127.0.0.1'), {
-                  error: 'NEXT_PUBLIC_APP_URL must not be localhost / 127.0.0.1 in production — set the public origin (e.g. https://example.com).'
+                  error: 'NEXT_PUBLIC_APP_URL must not be localhost / 127.0.0.1 in production: set the public origin (e.g. https://example.com).'
               })
         : z.url().default('http://localhost:3000')
 });

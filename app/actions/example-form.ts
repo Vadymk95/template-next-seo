@@ -4,7 +4,7 @@ import { hasLocale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 
-import { exampleFormSchema } from '@/features/example-form/model/schema';
+import { exampleFormSchema } from '@/features/example-form/schema';
 import { routing } from '@/i18n/routing';
 import { logger } from '@/shared/lib/logger';
 
@@ -15,8 +15,7 @@ import { logger } from '@/shared/lib/logger';
  * client receives an opaque payload and has to trust the shape. Parsing the
  * return value with Zod before handing it back gives the client a runtime
  * guarantee, and `z.infer<typeof …>` keeps the public static types in lockstep
- * with the runtime schema (no manual drift). See `.cursor/brain/DECISIONS.md`
- * "External data is parsed at the boundary with Zod".
+ * with the runtime schema (no manual drift).
  */
 const ServerActionResultSchema = z.discriminatedUnion('success', [
     z.object({
@@ -71,15 +70,11 @@ export async function exampleFormAction(formData: FormData): Promise<ExampleForm
     }
 
     try {
-        const validatedData = parsed.data;
-
-        // Simulate processing
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-
+        // A fork's save call goes here: a throw becomes the generic refusal below.
         return ServerActionResultSchema.parse({
             success: true,
             message: tCommon('submittedSuccessfully'),
-            data: validatedData
+            data: parsed.data
         });
     } catch (err) {
         logger.error(

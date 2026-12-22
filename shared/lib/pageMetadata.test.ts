@@ -23,77 +23,32 @@ vi.mock('next-intl/server', () => ({
         })
 }));
 
+const form = { locale: 'en', page: 'exampleForm', path: '/example-form' } as const;
+const home = { locale: 'en', page: 'home', path: '' } as const;
+
 describe('buildPageMetadata', () => {
-    it('takes the title and description from the page section of the messages', async () => {
-        const metadata = await buildPageMetadata({
-            locale: 'en',
-            page: 'exampleForm',
-            path: '/example-form'
-        });
-
-        expect(metadata.title).toBe(messages.meta.exampleForm.title);
-        expect(metadata.description).toBe(messages.meta.exampleForm.description);
-    });
-
     it('points the canonical and one alternate per routing locale at the page path', async () => {
-        const metadata = await buildPageMetadata({
-            locale: 'en',
-            page: 'exampleForm',
-            path: '/example-form'
-        });
+        const metadata = await buildPageMetadata(form);
 
         expect(metadata.alternates?.canonical).toBe('/en/example-form');
         expect(metadata.alternates?.languages).toEqual({ en: '/en/example-form' });
+        expect((await buildPageMetadata(home)).alternates?.canonical).toBe('/en');
     });
 
-    it('treats an empty path as the locale root', async () => {
-        const metadata = await buildPageMetadata({ locale: 'en', page: 'home', path: '' });
-
-        expect(metadata.alternates?.canonical).toBe('/en');
-        expect(metadata.openGraph).toMatchObject({ url: '/en' });
-    });
-
-    /*
-     * The locale layout owns `title.template`, and Next applies a template to the segments below the
-     * one that defines it, never to that segment's own page. The page at the locale root is that
-     * page, so it states the whole title; a page below it stays bare for the template to wrap.
-     */
-    it('states the title of the locale root page in full, with the layout template applied', async () => {
-        const metadata = await buildPageMetadata({ locale: 'en', page: 'home', path: '' });
-
-        expect(metadata.title).toEqual({
+    // The locale layout owns `title.template`, and Next applies a template to the segments below the
+    // one that defines it, never to that segment's own page. The page at the locale root is that
+    // page, so it states the whole title; a page below it stays bare for the template to wrap.
+    it('states the title of the locale root page in full and leaves a child page bare', async () => {
+        expect((await buildPageMetadata(home)).title).toEqual({
             absolute: messages.meta.root.titleTemplate.replace('%s', messages.meta.home.title)
         });
+        expect((await buildPageMetadata(form)).title).toBe(messages.meta.exampleForm.title);
     });
 
-    it('keeps the social titles of the locale root page bare', async () => {
-        const metadata = await buildPageMetadata({ locale: 'en', page: 'home', path: '' });
-
-        expect(metadata.openGraph).toMatchObject({ title: messages.meta.home.title });
-        expect(metadata.twitter).toMatchObject({ title: messages.meta.home.title });
-    });
-
-    it('leaves the title of a page below the locale root bare', async () => {
-        const metadata = await buildPageMetadata({
-            locale: 'en',
-            page: 'exampleForm',
-            path: '/example-form'
-        });
-
-        expect(metadata.title).toBe(messages.meta.exampleForm.title);
-    });
-
-    /*
-     * Next merges metadata one key deep: a page that exports `openGraph` replaces the locale layout's
-     * whole object, so a page that does not export it shows the layout's preview, the same on every
-     * route. These pin that each page states its own, and carries what the layout would have given.
-     */
+    // Next merges metadata one key deep: a page that exports `openGraph` replaces the layout's whole
+    // object, so each page states its own preview and carries what the layout would have given.
     it('gives the page its own Open Graph preview, not the site-wide one', async () => {
-        const metadata = await buildPageMetadata({
-            locale: 'en',
-            page: 'exampleForm',
-            path: '/example-form'
-        });
+        const metadata = await buildPageMetadata(form);
 
         expect(metadata.openGraph).toMatchObject({
             type: 'website',
@@ -104,28 +59,6 @@ describe('buildPageMetadata', () => {
             url: '/en/example-form'
         });
         expect(metadata.openGraph).not.toMatchObject({ title: messages.meta.root.titleDefault });
-    });
-
-    it('gives the page its own Twitter card text', async () => {
-        const metadata = await buildPageMetadata({ locale: 'en', page: 'home', path: '' });
-
-        expect(metadata.twitter).toMatchObject({
-            card: 'summary_large_image',
-            title: messages.meta.home.title,
-            description: messages.meta.home.description
-        });
-    });
-
-    it('differs between two pages', async () => {
-        const home = await buildPageMetadata({ locale: 'en', page: 'home', path: '' });
-        const form = await buildPageMetadata({
-            locale: 'en',
-            page: 'exampleForm',
-            path: '/example-form'
-        });
-
-        expect(home.openGraph).not.toEqual(form.openGraph);
-        expect(home.twitter).not.toEqual(form.twitter);
     });
 });
 

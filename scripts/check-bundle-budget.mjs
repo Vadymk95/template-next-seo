@@ -30,13 +30,11 @@
  *   node scripts/check-bundle-budget.mjs [distDir] [budgetFile]
  *   distDir defaults to $NEXT_DIST_DIR, then `.next`; budgetFile to scripts/bundle-budget.json.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { brotliCompressSync } from 'node:zlib';
-
-import { isEntryPoint } from './is-entry-point.mjs';
 
 const KB = 1024;
 const DEFAULT_BUDGETS = join(dirname(fileURLToPath(import.meta.url)), 'bundle-budget.json');
@@ -222,7 +220,5 @@ const main = () => {
     }
 };
 
-// Guarded so importing this module for a test does not measure a build.
-if (isEntryPoint(import.meta.url)) {
-    main();
-}
+// Real paths on both sides: a symlink or a `#` in the path still runs it, and a test import measures nothing.
+if (realpathSync(process.argv[1]) === import.meta.filename) main();
