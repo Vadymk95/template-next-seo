@@ -1,4 +1,5 @@
 import { getIsPossibleServerAction } from 'next/dist/server/lib/server-action-request-meta';
+import { unstable_doesMiddlewareMatch as doesProxyMatch } from 'next/experimental/testing/server';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,7 +8,7 @@ vi.mock('next-intl/middleware', async () => {
     return { default: () => () => NextResponse.next() };
 });
 
-import { proxy } from './proxy';
+import { config, proxy } from './proxy';
 
 const PAGE_URL = 'http://localhost:3000/example-form';
 const API_URL = 'http://localhost:3000/api/health';
@@ -172,6 +173,20 @@ describe('proxy', () => {
                     buildRequest(method, API_URL, { ...headers, 'x-real-ip': address })
                 )
             ).toBe(true);
+        });
+    });
+
+    describe('matcher', () => {
+        it.each([
+            ['an API route', '/api/health', true],
+            ['the home page', '/', true],
+            ['a page', '/example-form', true],
+            ['a localized page', '/en/example-form', true],
+            ['an internal Next route', '/_next/image', false],
+            ['a build asset', '/_next/static/chunks/main.js', false],
+            ['a file with an extension', '/robots.txt', false]
+        ])('%s (%s): matches is %s', (_name, url, expected) => {
+            expect(doesProxyMatch({ config, url })).toBe(expected);
         });
     });
 });
