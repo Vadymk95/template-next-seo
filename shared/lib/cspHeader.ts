@@ -56,7 +56,7 @@ function baseCspDirectives(scriptSrc: string, isDevelopment: boolean): string[] 
  * (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, ...) so
  * the XSS surface is constrained even with inline scripts allowed.
  *
- * For dynamic routes (`/api/*`, `/dev/*`) `proxy.ts` overrides this with
+ * For dynamic routes (`/api/*`) `proxy.ts` overrides this with
  * `buildContentSecurityPolicy(nonce)` which uses `'strict-dynamic' + nonce`
  * — strictest setting for the routes that can support it.
  */

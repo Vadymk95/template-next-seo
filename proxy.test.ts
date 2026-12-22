@@ -90,16 +90,6 @@ describe('proxy', () => {
         expect(res.headers.get('content-security-policy')).toBeNull();
     });
 
-    it('returns 404 for /dev in production', async () => {
-        vi.stubEnv('NODE_ENV', 'production');
-        const res = await proxy(
-            new NextRequest('http://localhost:3000/dev/ui', {
-                headers: { 'user-agent': 'proxy-test-dev-block' }
-            })
-        );
-        expect(res.status).toBe(404);
-    });
-
     it('applies nonce-based CSP on API responses in production', async () => {
         vi.stubEnv('NODE_ENV', 'production');
         const res = await proxy(
@@ -249,7 +239,7 @@ describe('proxy', () => {
             async (_name, address, fragment) => {
                 // @upstash/redis appends the failed command, which holds the key, to its error text.
                 const upstashError = new Error(
-                    `ERR script failed, command was: ["evalsha","c0ffee",1,"template-next-seo:ratelimit:ip:${address}:42"]`
+                    `ERR script failed, command was: ["evalsha","c0ffee",1,"app:ratelimit:ip:${address}:42"]`
                 );
                 upstashError.name = 'UpstashError';
 

@@ -35,7 +35,7 @@ describe('requireSameOrigin', () => {
     it('allows POST from the SERVING origin even when APP_URL points elsewhere', () => {
         // The case the previous version rejected: dev, CI (`*.invalid`) and any preview URL all serve
         // on a host that is not the configured origin, so a genuinely same-origin request was refused.
-        vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://template-next-seo.invalid');
+        vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://example.invalid');
         const req = new NextRequest('http://192.168.1.20:3000/api/example-form', {
             method: 'POST',
             headers: { origin: 'http://192.168.1.20:3000', host: '192.168.1.20:3000' }

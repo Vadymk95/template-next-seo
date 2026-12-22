@@ -16,17 +16,17 @@ updates:
       # both rewrite package-lock.json, so the second one conflicted after the first merged (2026-09-27).
       # A major update still arrives as its own PR, where it gets its own look.
       groups:
+          # vitest and @vitest/* peer each other exactly; an update that splits them fails ERESOLVE, minor or major.
+          vitest:
+              patterns: ['vitest', '@vitest/*']
           minor-and-patch:
               update-types: ['minor', 'patch']
-      # Every entry here is one hold in scripts/version-holds.json, which carries the reason, the
-      # lift condition and the evidence; scripts/check-version-holds.mjs fails the gate when an
-      # ignore and its hold disagree. An ignore that outlives its reason silently withholds
-      # security patches: change the hold and its ignore together, in one commit.
+              # The vitest packages must never be split across groups; the group above owns them.
+              exclude-patterns: ['vitest', '@vitest/*']
+      # Every ignore is a version hold: lift it when its reason is gone, or it withholds security patches.
+      # typescript stays inside typescript-eslint's peer range. eslint and @eslint/js stay inside the
+      # peers of eslint-plugin-react and eslint-plugin-jsx-a11y. @types/node follows engines.node.
       ignore:
-          - dependency-name: vitest
-            versions: ['>=5']
-          - dependency-name: '@vitest/coverage-v8'
-            versions: ['>=5']
           - dependency-name: typescript
             versions: ['>=6.1']
           - dependency-name: eslint

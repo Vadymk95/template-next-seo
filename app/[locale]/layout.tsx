@@ -5,12 +5,12 @@ import { getMessages, getTranslations } from 'next-intl/server';
 import type { ReactElement } from 'react';
 
 import '@/app/globals.css';
-import { Providers } from '@/app/providers';
 import { WebVitalsReporter } from '@/app/WebVitalsReporter';
 import { requireLocale } from '@/i18n/request-locale';
 import { routing } from '@/i18n/routing';
 import { getPublicEnv } from '@/shared/lib/env';
-import { Footer, Header } from '@/shared/ui';
+import { Footer } from '@/shared/ui/Footer';
+import { Header } from '@/shared/ui/Header';
 
 const inter = Inter({
     subsets: ['latin'],
@@ -40,8 +40,7 @@ export const generateMetadata = async ({
     const t = await getTranslations({ locale, namespace: 'meta.root' });
     return {
         metadataBase: new URL(getPublicEnv().NEXT_PUBLIC_APP_URL),
-        // TEMPLATE PLACEHOLDER (rename on fork): keywords, authors, creator; the brand is in the
-        // `meta.root` messages. Full list of spots to change: README "Forking — rename checklist".
+        // Placeholders to replace on a fork: keywords, authors, creator. The brand is in the `meta.root` messages.
         // Next applies `title.template` to the segments below this one, never to this segment's own
         // page, so the home page states its whole title (`buildPageMetadata`).
         title: { default: t('titleDefault'), template: t('titleTemplate') },
@@ -86,15 +85,13 @@ const LocaleLayout = async ({ children, params }: LocaleLayoutProps): Promise<Re
         <html lang={locale} className={`${inter.variable} dark`} suppressHydrationWarning>
             <body>
                 <WebVitalsReporter />
-                <Providers>
-                    <NextIntlClientProvider locale={locale} messages={messages}>
-                        <div className="flex min-h-screen flex-col">
-                            <Header />
-                            <main className="flex-1">{children}</main>
-                            <Footer />
-                        </div>
-                    </NextIntlClientProvider>
-                </Providers>
+                <NextIntlClientProvider locale={locale} messages={messages}>
+                    <div className="flex min-h-screen flex-col">
+                        <Header />
+                        <main className="flex-1">{children}</main>
+                        <Footer />
+                    </div>
+                </NextIntlClientProvider>
             </body>
         </html>
     );

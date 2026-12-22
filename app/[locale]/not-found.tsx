@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
 import { Link } from '@/i18n/navigation';
-import { Button } from '@/shared/ui';
+import { Button } from '@/shared/ui/button';
 
 const NotFound = (): ReactElement => {
     const tCommon = useTranslations('common');

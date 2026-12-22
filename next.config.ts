@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import bundleAnalyzer from '@next/bundle-analyzer';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -25,21 +24,7 @@ const __rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 
-const withBundleAnalyzer = bundleAnalyzer({
-    enabled: process.env.ANALYZE === 'true'
-});
-
-/*
- * The dev smoke and the production gate must not share a build directory. Next documents `lockDistDir`
- * precisely because two processes writing one `distDir` "can mangle the state of the directory", and
- * `verify:full` does exactly that: it builds into `.next`, serves production from it, then starts
- * `next dev` on the same path. The third observed failure shape leaks into the NEXT run, as a
- * `.next/dev/types/routes.d.ts` truncated mid-write that fails the following `tsc`.
- */
-const distDir = process.env.NEXT_DIST_DIR ?? '.next';
-
 const nextConfig: NextConfig = {
-    distDir,
     // `next dev` otherwise writes its own managed block into AGENTS.md when it detects a coding agent.
     // AGENTS.md is this repo's own law; the one pointer worth keeping from that block is written there by hand.
     agentRules: false,
@@ -76,18 +61,11 @@ const nextConfig: NextConfig = {
     turbopack: {
         root: __rootDir
     },
-    // The gate type-checks the same tree right before its build (`build:typechecked` sets the variable),
-    // so the build's own pass would only repeat it. A plain `npm run build` (developer, host, CI build
-    // job) has no such step before it and keeps the check.
+    // `verify` type-checks the same tree right before its build and sets the variable, so the build's own
+    // pass would only repeat it. A plain `npm run build` has no such step before it and keeps the check.
     typescript: { ignoreBuildErrors: process.env.GATE_TYPECHECKED === '1' },
     reactStrictMode: true,
     poweredByHeader: false,
-    // Exclude dev routes from production build
-    ...(process.env.NODE_ENV === 'production' && {
-        outputFileTracingExcludes: {
-            '/dev/**': ['app/dev/**']
-        }
-    }),
     images: {
         formats: ['image/avif', 'image/webp'],
         remotePatterns: [],
@@ -101,18 +79,10 @@ const nextConfig: NextConfig = {
             bodySizeLimit: '1mb'
         },
         // `next dev` otherwise appends an upgrade-reminder block to AGENTS.md, the same write `agentRules`
-        // turns off above, so every dev run (the gate's dev smoke included) leaves a tracked file dirty.
+        // turns off above.
         agentUpgrade: false,
         webVitalsAttribution: ['LCP', 'INP', 'CLS'],
-        optimizePackageImports: [
-            'zustand',
-            'next-intl',
-            '@hookform/resolvers',
-            'zod',
-            // Template scaffolding: lucide-react is pre-wired as the default icon set for MVPs.
-            // See .cursor/brain/SKELETONS.md → "Template scaffolding" before removing.
-            'lucide-react'
-        ]
+        optimizePackageImports: ['next-intl', '@hookform/resolvers', 'zod', 'lucide-react']
     },
     compiler: {
         // The logger writes its info, warn and error lines through the console method of that
@@ -147,14 +117,6 @@ const nextConfig: NextConfig = {
                             test: /[\\/]node_modules[\\/]next[\\/]/,
                             type: JAVASCRIPT_MODULES,
                             priority: 35,
-                            reuseExistingChunk: true,
-                            enforce: true
-                        },
-                        zustandVendor: {
-                            name: 'zustand-vendor',
-                            test: /[\\/]node_modules[\\/]zustand[\\/]/,
-                            type: JAVASCRIPT_MODULES,
-                            priority: 30,
                             reuseExistingChunk: true,
                             enforce: true
                         },
@@ -198,4 +160,4 @@ const nextConfig: NextConfig = {
     productionBrowserSourceMaps: false
 };
 
-export default withNextIntl(withBundleAnalyzer(nextConfig));
+export default withNextIntl(nextConfig);

@@ -2,28 +2,13 @@
     "common": {
         "button": {
             "submit": "Submit",
-            "cancel": "Cancel",
-            "save": "Save",
-            "delete": "Delete",
-            "edit": "Edit",
-            "close": "Close",
-            "back": "Back",
-            "next": "Next",
-            "previous": "Previous",
             "tryAgain": "Try again",
             "reloadPage": "Reload page",
             "goBackHome": "Go back home",
             "reset": "Reset"
         },
-        "loading": "Loading...",
-        "error": {
-            "generic": "Something went wrong"
-        },
-        "success": "Success",
         "navigation": {
-            "home": "Home",
-            "about": "About",
-            "contact": "Contact"
+            "home": "Home"
         },
         "form": {
             "name": "Name",
@@ -41,31 +26,11 @@
         }
     },
     "errors": {
-        "api": {
-            "network": "Network error. Please check your connection.",
-            "timeout": "Request timeout. Please try again.",
-            "unknown": "An unexpected error occurred."
-        },
-        "http": {
-            "400": "Bad request",
-            "401": "Unauthorized. Please log in.",
-            "403": "Access denied",
-            "404": "Resource not found",
-            "500": "Server error. Please try again later.",
-            "503": "Service temporarily unavailable"
-        },
         "validation": {
-            "required": "This field is required",
-            "email": "Invalid email format",
-            "minLength": "Value is too short",
-            "maxLength": "Value is too long",
-            "pattern": "Invalid format",
             "failed": "Validation failed"
         },
         "page": {
             "404": "Page not found",
-            "500": "Internal server error",
-            "generic": "Something went wrong. Please try again later.",
             "notFound": "The page you are looking for does not exist or has been moved.",
             "errorTitle": "Something went wrong",
             "errorDescription": "We encountered an unexpected error. Please try again or refresh the page.",
@@ -74,77 +39,37 @@
         }
     },
     "home": {
-        "title": "A Next.js foundation with the gate already wired",
-        "description": "Next.js App Router, next-intl, TypeScript strict, Tailwind v4, Vitest and Playwright — plus the hooks, CI and agent flow that keep a fork honest from the first commit.",
+        "title": "A Next.js starter built for search",
+        "description": "App Router, next-intl, strict TypeScript, Tailwind v4, Vitest and Playwright.",
         "seed": "This page is the template seed: replace it with the first real screen and keep the sections you still need.",
         "inside": {
             "title": "What's inside",
             "next": "Next.js App Router with ISR, typed routes and a webpack production build",
             "intl": "next-intl locale routing with per-locale metadata and alternates",
             "styling": "Tailwind v4 tokens and shadcn/ui primitives",
-            "state": "Zustand with createSelectors for UI state",
             "boundary": "Zod at every boundary: env, forms, the proxy, the API routes",
-            "security": "CSP with nonces, security headers and a same-origin guard in code, not in a doc",
+            "security": "Content-Security-Policy, security headers and a same-origin guard in code",
             "vitals": "Web Vitals reported to an API route, sourced from next/web-vitals",
-            "testing": "Vitest with Testing Library, Playwright, StrykerJS on a weekly schedule"
-        },
-        "flow": {
-            "title": "How work flows",
-            "iterate": {
-                "title": "Iterate",
-                "text": "Per change, seconds: oxlint, tsc, ESLint on the changed files and the changed tests. One spec through the tracer when the change has one."
-            },
-            "commit": {
-                "title": "Commit",
-                "text": "The pre-commit hook owns it: staged autofix, the TDD sibling gate, the cheap repo-wide checks, the docs check when docs are staged."
-            },
-            "push": {
-                "title": "Push",
-                "text": "The pre-push hook runs the gate once, phase-aware: the template repository itself skips the heavy stages out loud; a fork runs the whole gate on every browser engine from its first push."
-            },
-            "ci": {
-                "title": "CI",
-                "text": "One short job, a clean build with the bundle budget and a secret scan; the weekly scans and the mutation score run on a schedule."
-            }
-        },
-        "agents": {
-            "title": "Agent flow",
-            "lead": "One file every tool reads. Cursor, Claude Code and Copilot all start from it; the brain files it points at hold the depth.",
-            "commands": {
-                "onboard": "read the brain, verify it against the code, report drift, stop",
-                "feat": "reuse check, scope, plan, test-first, gate, report",
-                "test": "tests that hunt corner cases at the seams, not the happy path",
-                "review": "senior review of the diff: leaks, security, bug hunt",
-                "docs": "bring the guide and the brain back in line with the code"
-            },
-            "spec": "Work of two or more slices starts with a spec and a plan, reviewed before the first edit; one slice carries its acceptance criteria in the pull request."
-        },
-        "reading": {
-            "title": "Where to read",
-            "index": "a situation mapped to the two or three files that answer it",
-            "map": "entry points, state boundaries, the route table",
-            "skeletons": "danger zones learned from real incidents",
-            "verification": "what to run per kind of change",
-            "decisions": "why the stack is the way it is, with dates and revisit triggers"
+            "testing": "Vitest with Testing Library, and Playwright against the production build"
         },
         "steps": {
             "title": "First steps",
-            "prepare": "installs the git hooks; lifecycle scripts are off by design",
+            "setup": "renames the template once, installs the git hooks and generates the route types",
             "dev": "starts the dev server",
-            "iter": "the iteration tier, run per change",
+            "verify": "the one check: typecheck, lint, tests, build, bundle budget, browser tests, audit",
             "graduate": "then replace this page with the first real route and keep the example form until a real form exists"
         }
     },
     "meta": {
         "root": {
-            "titleDefault": "React Enterprise Foundation",
-            "titleTemplate": "%s | React Enterprise Foundation",
+            "titleDefault": "Next.js SEO Template",
+            "titleTemplate": "%s | Next.js SEO Template",
             "description": "Production-ready React/Next.js foundation optimized for SEO and performance",
-            "siteName": "React Enterprise Foundation"
+            "siteName": "Next.js SEO Template"
         },
         "home": {
             "title": "Home",
-            "description": "Welcome to React Enterprise Foundation"
+            "description": "Welcome to Next.js SEO Template"
         },
         "exampleForm": {
             "title": "Example Form",

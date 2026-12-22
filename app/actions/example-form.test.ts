@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { routing } from '@/i18n/routing';
 import messages from '@/messages/en.json';
@@ -34,14 +34,9 @@ const validForm = (locale?: string | File): FormData => {
 
 describe('exampleFormAction', () => {
     beforeEach(() => {
-        vi.useFakeTimers();
         getTranslations.mockImplementation(({ namespace }: { namespace: string }) =>
             Promise.resolve((key: string) => readPath(messages, `${namespace}.${key}`))
         );
-    });
-
-    afterEach(() => {
-        vi.useRealTimers();
     });
 
     it('returns field errors for invalid input', async () => {
@@ -58,10 +53,8 @@ describe('exampleFormAction', () => {
         }
     });
 
-    it('returns success after simulated processing when input is valid', async () => {
-        const pending = exampleFormAction(validForm('en'));
-        await vi.advanceTimersByTimeAsync(1000);
-        const result = await pending;
+    it('returns success with the validated data when input is valid', async () => {
+        const result = await exampleFormAction(validForm('en'));
 
         expect(result.success).toBe(true);
         if (result.success) {
@@ -73,9 +66,7 @@ describe('exampleFormAction', () => {
     // A Server Action cannot read the locale from the request (`next/root-params` throws there), so
     // it translates with the locale the form sent and says so to next-intl explicitly.
     it.each(['en', 'de'])('translates with the locale the form sent: %s', async (locale) => {
-        const pending = exampleFormAction(validForm(locale));
-        await vi.advanceTimersByTimeAsync(1000);
-        await pending;
+        await exampleFormAction(validForm(locale));
 
         expect(getTranslations).toHaveBeenCalledWith({ locale, namespace: 'common.form' });
         expect(getTranslations).toHaveBeenCalledWith({ locale, namespace: 'errors.page' });
@@ -89,9 +80,7 @@ describe('exampleFormAction', () => {
         ['path-like', '../routing'],
         ['not text', new File([], 'locale.txt')]
     ])('falls back to the default locale when the sent locale is %s', async (_case, sent) => {
-        const pending = exampleFormAction(validForm(sent));
-        await vi.advanceTimersByTimeAsync(1000);
-        await pending;
+        await exampleFormAction(validForm(sent));
 
         expect(getTranslations).toHaveBeenCalledTimes(2);
         for (const [options] of getTranslations.mock.calls) {

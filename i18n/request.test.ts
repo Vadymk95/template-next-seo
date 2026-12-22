@@ -65,7 +65,8 @@ describe('i18n request config', () => {
     });
 
     it('falls back to the default locale when the request carries no locale segment', async () => {
-        vi.mocked(rootLocale).mockResolvedValue(undefined);
+        // The generated type says `string`; outside the locale segment the getter resolves undefined.
+        vi.mocked(rootLocale).mockResolvedValue(undefined as unknown as string);
 
         const config = await resolveConfig({});
 
