@@ -3,7 +3,6 @@ import type { ReactElement } from 'react';
 
 const INSIDE = ['next', 'intl', 'styling', 'boundary', 'security', 'testing'] as const;
 const STEPS = [
-    ['setup', 'npm run setup'],
     ['dev', 'npm run dev'],
     ['verify', 'npm run verify']
 ] as const;

@@ -41,7 +41,7 @@
     "home": {
         "title": "A Next.js starter built for search",
         "description": "App Router, next-intl, strict TypeScript, Tailwind v4, Vitest and Playwright.",
-        "seed": "This page is the template seed: replace it with the first real screen and keep the sections you still need.",
+        "seed": "This page is a placeholder: replace it with your first real screen.",
         "inside": {
             "title": "What's inside",
             "next": "Next.js App Router with ISR, typed routes and a Turbopack production build",
@@ -53,7 +53,6 @@
         },
         "steps": {
             "title": "First steps",
-            "setup": "renames the template once, installs the git hooks and generates the route types",
             "dev": "starts the dev server",
             "verify": "the one check: typecheck, lint, tests, build, bundle budget, browser tests",
             "graduate": "then replace this page with the first real route and keep the example form until a real form exists"
@@ -67,7 +66,7 @@
             "siteName": "Next.js SEO Template"
         },
         "home": {
-            "title": "Home",
+            "title": "Next.js SEO Template",
             "description": "Welcome to Next.js SEO Template"
         },
         "exampleForm": {
