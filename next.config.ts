@@ -47,7 +47,10 @@ const nextConfig: NextConfig = {
     experimental: {
         // `next dev` otherwise appends an upgrade-reminder block to AGENTS.md, the same write `agentRules`
         // turns off above.
-        agentUpgrade: false
+        agentUpgrade: false,
+        // `app/global-not-found.tsx` answers an address no route matches with a full document in the
+        // first HTML; without it Next sends a bare error shell the browser repairs after its scripts run.
+        globalNotFound: true
     },
     compiler: {
         // The logger writes its info, warn and error lines through the console method of that

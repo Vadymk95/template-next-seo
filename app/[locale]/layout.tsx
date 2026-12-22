@@ -1,6 +1,4 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
-import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import type { ReactElement } from 'react';
 
@@ -8,17 +6,7 @@ import '@/app/globals.css';
 import { requireLocale } from '@/i18n/request-locale';
 import { routing } from '@/i18n/routing';
 import { getPublicEnv } from '@/shared/lib/env';
-import { Footer } from '@/shared/ui/Footer';
-import { Header } from '@/shared/ui/Header';
-
-const inter = Inter({
-    subsets: ['latin'],
-    variable: '--font-inter',
-    display: 'swap',
-    preload: true,
-    adjustFontFallback: true,
-    fallback: ['system-ui', 'arial']
-});
+import { RootDocument } from '@/shared/ui/RootDocument';
 
 export const generateStaticParams = (): { locale: (typeof routing.locales)[number] }[] => {
     return routing.locales.map((locale) => ({ locale }));
@@ -81,17 +69,9 @@ const LocaleLayout = async ({ children, params }: LocaleLayoutProps): Promise<Re
     const messages = await getMessages();
 
     return (
-        <html lang={locale} className={`${inter.variable} dark`} suppressHydrationWarning>
-            <body>
-                <NextIntlClientProvider locale={locale} messages={messages}>
-                    <div className="flex min-h-screen flex-col">
-                        <Header />
-                        <main className="flex-1">{children}</main>
-                        <Footer />
-                    </div>
-                </NextIntlClientProvider>
-            </body>
-        </html>
+        <RootDocument locale={locale} messages={messages}>
+            {children}
+        </RootDocument>
     );
 };
 
