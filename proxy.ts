@@ -41,13 +41,10 @@ function enforceRateLimit(request: NextRequest): NextResponse | null {
         return null;
     }
     if (
-        !checkRateLimit(
-            rateLimitMap,
-            key,
-            Date.now(),
-            RATE_LIMIT_WINDOW_MS,
-            RATE_LIMIT_MAX_REQUESTS
-        )
+        !checkRateLimit(rateLimitMap, key, Date.now(), {
+            windowMs: RATE_LIMIT_WINDOW_MS,
+            maxRequests: RATE_LIMIT_MAX_REQUESTS
+        })
     ) {
         return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }

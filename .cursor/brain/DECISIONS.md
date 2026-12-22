@@ -58,6 +58,6 @@ A client writes `x-forwarded-for` and the User-Agent, so a key from either is fo
 
 `localePrefix: 'as-needed'`: a site with one language sends no visitor from `/` to `/en`, and a second language gets its prefix without moving a single existing address. Public addresses are built with `getPathname` of `@/i18n/navigation`, in `pageMetadata.ts` and `sitemap.ts`. hreflang appears only with more than one language. `/en` redirects to `/`. Guards: `shared/lib/pageMetadata.test.ts`, `e2e/i18n.spec.ts`.
 
-## Complexity limits sit above the measured ceiling
+## Complexity
 
-The ESLint limits on complexity, depth, parameters and file length gate production code only; tests are exempt because a `describe` block is one function to these rules. Set above what the code measured, they are clean on day one and fire on drift. When one fires, split the function; raising a number needs a fresh measurement in the commit message and a line here.
+`complexity` 10, `max-depth` 3 and `max-params` 4 gate production code only; tests are exempt because a `describe` block is one function to these rules. `max-lines` is 500, a stop and not a target. There is no per-function line limit. When one fires, split the function; raising a number needs a fresh measurement in the commit message and a line here.

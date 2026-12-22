@@ -32,12 +32,16 @@ export function pruneAndCapRateLimitMap(
     }
 }
 
+interface RateLimitOptions {
+    windowMs: number;
+    maxRequests: number;
+}
+
 export function checkRateLimit(
     map: Map<string, RateLimitRecord>,
     key: string,
     now: number,
-    windowMs: number,
-    maxRequests: number
+    { windowMs, maxRequests }: RateLimitOptions
 ): boolean {
     pruneAndCapRateLimitMap(map, now);
     const record = map.get(key);
