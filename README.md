@@ -42,7 +42,7 @@ npm run test:e2e     # Playwright, Chromium, against the last build (npm run bui
 npm run verify       # the whole check
 ```
 
-The steps of `verify` are the script in `package.json`. If the port of the browser tests is busy: `PORT=<n> npm run test:e2e`. CI also runs `npm run audit`. Hooks: lint-staged on commit, commitlint on the message, `verify` on push.
+The steps of `verify` are the script in `package.json`. If the port of the browser tests is busy: `PORT=<n> npm run test:e2e`. CI also runs `npm run audit`. Hooks: lint-staged on commit, commitlint on the message, the audit of what ships and `verify` on push.
 
 ## NEXT_PUBLIC_APP_URL
 

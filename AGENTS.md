@@ -13,7 +13,7 @@ npm run verify       # the one check: the pre-push hook and CI both run it; no a
 npm run typecheck    # clears .next/types, next typegen, tsc --noEmit
 npm run test:e2e     # Playwright, Chromium, 2 workers, against next start of the last build
 npm run size         # first-load JS budget, needs a build first
-npm run audit        # npm audit; CI runs it as its own step
+npm run audit        # npm audit; CI runs it as its own step, the push hook over the packages that ship
 npm run hooks:check  # fails when git would skip the hooks
 npm run prepare      # install the git hooks, once after cloning
 ```
