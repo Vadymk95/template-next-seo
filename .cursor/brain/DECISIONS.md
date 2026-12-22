@@ -34,12 +34,12 @@ Next merges the metadata of segments shallowly, so a page's `openGraph` replaces
 
 ## CI: two jobs, no condition
 
-`verify` runs the same `npm run verify` the pre-push hook runs, then `npm run audit` as its own step (not in `verify`: a push must not wait for the network or fail on somebody else's advisory); `secrets` runs gitleaks over the whole history. Neither has an `if`: a skipped job reports success, so a condition on a required check is a hole. Nothing runs on a push to the default branch. Dependabot is monthly with one grouped pull request for minor and patch updates (two groups both rewrite `package-lock.json`, so the second conflicted after the first merged) and a 7-day cooldown (14 for a major). A person merges every one.
+`verify` runs the same `npm run verify` the pre-push hook runs, then `npm run audit` as its own step (not in `verify`: a push must not wait for the network or fail on somebody else's advisory). It covers development packages too, because they run on the developer's machine and in CI, next to tokens. A development-only advisory can turn CI red; the way out is an update, never a lower level. `secrets` runs gitleaks over the whole history. Neither has an `if`: a skipped job reports success, so a condition on a required check is a hole. Nothing runs on a push to the default branch. Dependabot is monthly with one grouped pull request for minor and patch updates (two groups both rewrite `package-lock.json`, so the second conflicted after the first merged) and a 7-day cooldown (14 for a major). A person merges every one.
 
 ## Held versions: how to lift each
 
 - `typescript` `<6.1`: lift when `typescript-eslint` peers admit the next version.
-- `eslint` and `@eslint/js` `<11`: lift when `eslint-plugin-react` and `eslint-plugin-jsx-a11y` peer ESLint 11 without the `$eslint` overrides.
+- `eslint` `<11`: lift when `eslint-plugin-react` and `eslint-plugin-jsx-a11y` peer ESLint 11 without the `$eslint` overrides.
 - `@types/node` `<25` follows `engines.node`.
 
 ## External data is parsed at the boundary with Zod
