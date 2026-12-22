@@ -1,39 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildContentSecurityPolicy, buildStaticContentSecurityPolicy } from './cspHeader';
+import { buildStaticContentSecurityPolicy } from './cspHeader';
 
-describe('buildContentSecurityPolicy', () => {
-    it('uses relaxed script-src in development', () => {
-        const csp = buildContentSecurityPolicy('ignored', true);
-        expect(csp).toContain("'unsafe-eval'");
-        expect(csp).not.toContain('strict-dynamic');
-        expect(csp).not.toContain('upgrade-insecure-requests');
-        expect(csp).toContain('report-to csp-endpoint');
-    });
-
-    it('uses nonce and strict-dynamic in production', () => {
-        const csp = buildContentSecurityPolicy('testNonce', false);
-        expect(csp).toContain("'strict-dynamic'");
-        expect(csp).toContain("'nonce-testNonce'");
-        expect(csp).not.toContain("'unsafe-eval'");
-        expect(csp).toContain('upgrade-insecure-requests');
-        expect(csp).toContain('report-to csp-endpoint');
-    });
-});
+const PRODUCTION_POLICY = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "worker-src 'self' blob:",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    'upgrade-insecure-requests'
+].join('; ');
 
 describe('buildStaticContentSecurityPolicy', () => {
-    it('uses relaxed script-src in development', () => {
-        const csp = buildStaticContentSecurityPolicy(true);
-        expect(csp).toContain("'unsafe-eval'");
-        expect(csp).not.toContain('strict-dynamic');
+    // Exact, so a directive loosened anywhere (a remote `img-src`, a wider `connect-src`) is red.
+    it('is exactly this policy in production', () => {
+        expect(buildStaticContentSecurityPolicy(false)).toBe(PRODUCTION_POLICY);
     });
 
-    it('uses host-only script-src in production', () => {
-        const csp = buildStaticContentSecurityPolicy(false);
-        expect(csp).toMatch(/script-src 'self'/);
-        expect(csp).not.toContain('strict-dynamic');
-        expect(csp).not.toContain('nonce-');
-        expect(csp).not.toContain("'unsafe-eval'");
-        expect(csp).toContain('upgrade-insecure-requests');
+    it('adds only unsafe-eval and drops upgrade-insecure-requests in development', () => {
+        expect(buildStaticContentSecurityPolicy(true)).toBe(
+            PRODUCTION_POLICY.replace(
+                "script-src 'self' 'unsafe-inline'",
+                "script-src 'self' 'unsafe-eval' 'unsafe-inline'"
+            ).replace('; upgrade-insecure-requests', '')
+        );
     });
 });

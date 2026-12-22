@@ -1,35 +1,29 @@
 import type { MetadataRoute } from 'next';
 
-import { routing } from '@/i18n/routing';
+import { getPathname } from '@/i18n/navigation';
+import { hasSeveralLocales, routing } from '@/i18n/routing';
 import { getAppBaseUrl } from '@/shared/lib/env';
 
-interface SitemapRoute {
-    path: string;
-    changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'];
-    priority: number;
-}
-
-export const ROUTES: SitemapRoute[] = [
-    { path: '', changeFrequency: 'weekly', priority: 1 },
-    { path: '/example-form', changeFrequency: 'weekly', priority: 0.8 }
-];
+export const ROUTES = [{ path: '' }, { path: '/example-form' }];
 
 const sitemap = (): MetadataRoute.Sitemap => {
     const base = getAppBaseUrl();
-    const lastModified = new Date();
 
-    return ROUTES.flatMap(({ path, changeFrequency, priority }) => {
-        const languages = Object.fromEntries(
-            routing.locales.map((locale) => [locale, `${base}/${locale}${path}`])
-        ) as Record<string, string>;
+    return ROUTES.flatMap(({ path }) => {
+        const urlOf = (locale: (typeof routing.locales)[number]): string =>
+            `${base}${getPathname({ locale, href: path || '/' })}`;
+        // hreflang only says something while there is more than one language.
+        const alternates = hasSeveralLocales
+            ? {
+                  alternates: {
+                      languages: Object.fromEntries(
+                          routing.locales.map((locale) => [locale, urlOf(locale)])
+                      )
+                  }
+              }
+            : {};
 
-        return routing.locales.map((locale) => ({
-            url: `${base}/${locale}${path}`,
-            lastModified,
-            changeFrequency,
-            priority,
-            alternates: { languages }
-        }));
+        return routing.locales.map((locale) => ({ url: urlOf(locale), ...alternates }));
     });
 };
 

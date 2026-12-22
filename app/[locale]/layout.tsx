@@ -5,7 +5,6 @@ import { getMessages, getTranslations } from 'next-intl/server';
 import type { ReactElement } from 'react';
 
 import '@/app/globals.css';
-import { WebVitalsReporter } from '@/app/WebVitalsReporter';
 import { requireLocale } from '@/i18n/request-locale';
 import { routing } from '@/i18n/routing';
 import { getPublicEnv } from '@/shared/lib/env';
@@ -84,7 +83,6 @@ const LocaleLayout = async ({ children, params }: LocaleLayoutProps): Promise<Re
     return (
         <html lang={locale} className={`${inter.variable} dark`} suppressHydrationWarning>
             <body>
-                <WebVitalsReporter />
                 <NextIntlClientProvider locale={locale} messages={messages}>
                     <div className="flex min-h-screen flex-col">
                         <Header />

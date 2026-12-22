@@ -8,16 +8,14 @@
  * chunks directory are never fetched together. Next 16 no longer prints a "First Load JS" table, so the
  * number is rebuilt from the manifests the build leaves behind:
  *
- *   shared first-load JS = the JS in `build-manifest.json` `rootMainFiles` (the webpack runtime, the
- *                          vendor chunks, main-app). `polyfillFiles` load only in legacy browsers
- *                          (nomodule) and the css is not JS: neither counts.
+ *   shared first-load JS = the JS in `build-manifest.json` `rootMainFiles` (the Turbopack runtime and the
+ *                          framework chunks). `polyfillFiles` load only in legacy browsers (nomodule)
+ *                          and the css is not JS: neither counts.
  *   route first-load JS  = the shared JS + that route's own client chunks, each file once.
  *
- * Where a route's own chunks are, measured on a `next build --webpack` of this template: NOT in
- * `entryJSFiles` (only a Turbopack build fills it) but in `clientModules[*].chunks` of
- * `server/app/<route>/page_client-reference-manifest.js`, and that set matched the scripts the
- * prerendered HTML of both public routes loads, file for file. `entryJSFiles` is read too, so a build
- * that provides it is counted the same way.
+ * A route's own chunks are the `entryJSFiles` of `server/app/<route>/page_client-reference-manifest.js`
+ * (a Turbopack build fills it). Measured on this template, that set plus `rootMainFiles` matched the
+ * scripts the prerendered HTML of both public routes loads, file for file, polyfill apart.
  *
  * Sizes are brotli (`zlib.brotliCompressSync`, default quality), the transfer size, and 1 KB = 1024
  * bytes. Limits live in `scripts/bundle-budget.json`: measured + at most 10%, rounded up to a whole KB,
@@ -42,9 +40,8 @@ const PAGE_SUFFIX = '/page';
 
 const stripQuery = (path) => path.split('?')[0];
 const isJs = (path) => stripQuery(path).endsWith('.js');
-// Chunk paths in the client reference manifest are URL-encoded (`%5Blocale%5D`) and carry a
-// `?dpl=<id>` suffix when a deployment id is set; the files on disk are neither.
-const toFilePath = (path) => decodeURIComponent(stripQuery(path));
+// A path may carry a `?dpl=<id>` suffix when a deployment id is set; the file on disk does not.
+const toFilePath = stripQuery;
 
 /** The JS every route loads. Throws on an empty set: a budget over nothing would always pass. */
 export const sharedJsFiles = (buildManifest) => {
@@ -55,14 +52,10 @@ export const sharedJsFiles = (buildManifest) => {
     return files;
 };
 
-/** A route's own client chunks, each once. Chunk lists alternate chunk id and chunk path. */
-export const routeJsFiles = (entry) => {
-    const listed = [
-        ...Object.values(entry.clientModules ?? {}).flatMap((module) => module.chunks ?? []),
-        ...Object.values(entry.entryJSFiles ?? {}).flat()
-    ];
-    return [...new Set(listed.filter(isJs).map(toFilePath))];
-};
+/** A route's own client chunks, each once. */
+export const routeJsFiles = (entry) => [
+    ...new Set(Object.values(entry.entryJSFiles).flat().filter(isJs).map(toFilePath))
+];
 
 /** What a visit to one route downloads: shared and route files, a file listed twice counted once. */
 export const firstLoadFiles = (sharedFiles, routeFiles) => [
@@ -99,8 +92,8 @@ export const readClientManifestEntry = (source, appPath) => {
     if (!entry) {
         throw new Error(`client reference manifest has no entry for ${appPath}`);
     }
-    if (!entry.clientModules) {
-        throw new Error(`client reference manifest entry for ${appPath} has no clientModules`);
+    if (!entry.entryJSFiles) {
+        throw new Error(`client reference manifest entry for ${appPath} has no entryJSFiles`);
     }
     return entry;
 };

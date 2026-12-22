@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
-const INSIDE = ['next', 'intl', 'styling', 'boundary', 'security', 'vitals', 'testing'] as const;
+const INSIDE = ['next', 'intl', 'styling', 'boundary', 'security', 'testing'] as const;
 const STEPS = [
     ['setup', 'npm run setup'],
     ['dev', 'npm run dev'],

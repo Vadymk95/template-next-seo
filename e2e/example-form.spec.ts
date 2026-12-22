@@ -15,7 +15,7 @@ const hydratedSubmit = async (page: Page): Promise<Locator> => {
 
 test.describe('Example form page', () => {
     test('a submitted form shows the saved value', async ({ page }) => {
-        await page.goto('/en/example-form');
+        await page.goto('/example-form');
         const submit = await hydratedSubmit(page);
 
         await page.getByLabel(/name/i).fill('Ada King');
@@ -39,7 +39,7 @@ test.describe('Example form page', () => {
                 events.push(`${event.effectiveDirective} ${event.blockedURI}`);
             });
         });
-        await page.goto('/en/example-form');
+        await page.goto('/example-form');
         await (await hydratedSubmit(page)).click();
         await expect(page.locator('#name-error')).toBeVisible();
 
@@ -52,7 +52,7 @@ test.describe('Example form page', () => {
     // The validation error is the one place the destructive colour is text. The document is always
     // dark; the light tokens still ship, so scan them too.
     test('the validation error is readable in both themes', async ({ page }) => {
-        await page.goto('/en/example-form');
+        await page.goto('/example-form');
         await (await hydratedSubmit(page)).click();
         await expect(page.locator('#name-error')).toBeVisible();
 

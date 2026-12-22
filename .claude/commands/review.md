@@ -14,7 +14,7 @@ Run `git status --short`, `git diff`, `git diff --cached` and `git diff origin/H
 
 - Every `NEXT_PUBLIC_*` value is public: it is inlined into the bundle. Ask what a new one holds.
 - The browser is not a security boundary: a check on access, price or role must exist on the server too.
-- `proxy.ts`: nothing before the rate limiter, next-intl last; a dropped matcher entry silently drops CSP or throttling. A new mutating `/api` route needs `requireSameOrigin`. A new CSP source needs a reason.
+- `proxy.ts`: nothing before the rate limiter, next-intl last; a dropped matcher entry silently drops CSP or throttling. A new CSP source needs a reason.
 - `dangerouslySetInnerHTML`; an `href` or `src` built from user or URL input (`javascript:` executes); `target="_blank"` without `rel="noopener"`; an open redirect from a query parameter. A token reaching a log line, a query string or an error message. A route or action input or output not parsed with a schema. A new dependency: what it pulls in, and whether it needs install scripts (`.npmrc` turns them off).
 
 ## Leaks and bugs

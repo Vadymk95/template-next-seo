@@ -44,19 +44,18 @@
         "seed": "This page is the template seed: replace it with the first real screen and keep the sections you still need.",
         "inside": {
             "title": "What's inside",
-            "next": "Next.js App Router with ISR, typed routes and a webpack production build",
+            "next": "Next.js App Router with ISR, typed routes and a Turbopack production build",
             "intl": "next-intl locale routing with per-locale metadata and alternates",
             "styling": "Tailwind v4 tokens and shadcn/ui primitives",
-            "boundary": "Zod at every boundary: env, forms, the proxy, the API routes",
-            "security": "Content-Security-Policy, security headers and a same-origin guard in code",
-            "vitals": "Web Vitals reported to an API route, sourced from next/web-vitals",
+            "boundary": "Zod at the boundaries: env, forms and the Server Action",
+            "security": "Content-Security-Policy, security headers and a rate limit in code",
             "testing": "Vitest with Testing Library, and Playwright against the production build"
         },
         "steps": {
             "title": "First steps",
             "setup": "renames the template once, installs the git hooks and generates the route types",
             "dev": "starts the dev server",
-            "verify": "the one check: typecheck, lint, tests, build, bundle budget, browser tests, audit",
+            "verify": "the one check: typecheck, lint, tests, build, bundle budget, browser tests",
             "graduate": "then replace this page with the first real route and keep the example form until a real form exists"
         }
     },

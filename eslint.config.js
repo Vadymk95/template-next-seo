@@ -333,9 +333,8 @@ export default defineConfig([
         }
     },
     // ─── Framework config files ──────────────────────────────────────────────
-    // `next.config.ts` image `deviceSizes` / `imageSizes` and the Playwright
-    // timeouts are values of a documented framework contract, not domain logic.
-    // Naming them would move a Next.js table into our vocabulary for no gain.
+    // The Playwright timeouts and the header values of `next.config.ts` are values of a documented
+    // contract, not domain logic.
     {
         files: ['*.config.{ts,js,mjs}'],
         rules: {
@@ -343,29 +342,11 @@ export default defineConfig([
         }
     },
     // ─── Type-aware carve-outs, each tied to a fixed contract ───────────────
-    // Next types the `webpack(config)` callback's `config` as `any`
-    // (`NextJsWebpackConfig` in next/dist/server/config-shared.d.ts), so every
-    // read of it is "unsafe"; `headers()` must return a Promise per `NextConfig`.
-    // `next.config.ts` is also the frozen CSP surface (frozen security surface, see AGENTS.md; edits
-    // are ask-gated), which is why the rules are relaxed here instead of the file edited.
+    // `headers()` must return a Promise per `NextConfig`, whatever it awaits.
     {
         files: ['next.config.ts'],
         rules: {
-            '@typescript-eslint/no-unsafe-assignment': 'off',
-            '@typescript-eslint/no-unsafe-member-access': 'off',
-            '@typescript-eslint/no-unsafe-return': 'off',
             '@typescript-eslint/require-await': 'off'
-        }
-    },
-    // `proxy.ts` is the frozen nonce pipeline (frozen security surface, see AGENTS.md; edits are
-    // ask-gated). `generateNonce` indexes a fixed-length `Uint8Array` it just
-    // allocated, so `bytes[i]!` cannot be undefined. Drop this entry when the file
-    // is next opened for a gated change and the loop becomes `for...of`.
-    {
-        files: ['proxy.ts'],
-        rules: {
-            '@typescript-eslint/no-non-null-assertion': 'off',
-            '@typescript-eslint/prefer-for-of': 'off'
         }
     },
     // Route handlers are `async` by the Next contract (`Response | Promise<Response>`);

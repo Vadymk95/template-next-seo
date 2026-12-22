@@ -3,11 +3,11 @@ import { expect, test } from '@playwright/test';
 
 import { expectNoSevereA11yViolations } from '@/e2e/support/a11y';
 
-const ROUTES_WITHOUT_ERRORS = ['/en', '/en/example-form'] as const;
+const ROUTES_WITHOUT_ERRORS = ['/', '/example-form'] as const;
 
 test.describe('Smoke', () => {
     test('the home page renders a heading and passes axe', async ({ page }) => {
-        await page.goto('/en');
+        await page.goto('/');
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
         await expectNoSevereA11yViolations(page);
     });
@@ -15,10 +15,6 @@ test.describe('Smoke', () => {
     test('a page load logs no error, loads no stylesheet as a script and hints no third-party origin', async ({
         page
     }) => {
-        // The web-vitals beacon sits behind the API rate limiter, and a suite sharing one client
-        // identity can exhaust it: the 429 console error would say nothing about the page under test.
-        await page.route('**/api/vitals', (route) => route.fulfill({ status: 204 }));
-
         for (const path of ROUTES_WITHOUT_ERRORS) {
             const consoleErrors: string[] = [];
             const pageErrors: string[] = [];
@@ -39,7 +35,7 @@ test.describe('Smoke', () => {
             page.off('pageerror', onPageError);
 
             // A stylesheet in a script tag is refused under `X-Content-Type-Options: nosniff`, so the only
-            // symptom is one console error per load. The vendor `splitChunks` groups put it there.
+            // symptom is one console error per load. A bundler chunk rule that takes a stylesheet into a script chunk does it.
             const scriptSources = await page
                 .locator('script[src]')
                 .evaluateAll((scripts) => scripts.map((script) => script.getAttribute('src')));
@@ -102,7 +98,7 @@ test.describe('Smoke', () => {
         expect(form?.title, 'example-form og:title').toBeTruthy();
         expect(form?.title).not.toBe(home?.title);
         expect(form?.url).not.toBe(home?.url);
-        expect(new URL(form?.url ?? '').pathname).toBe('/en/example-form');
+        expect(new URL(form?.url ?? '').pathname).toBe('/example-form');
 
         for (const preview of previews) {
             expect(preview.image, `${preview.path} og:image`).toBeTruthy();

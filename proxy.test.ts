@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { getIsPossibleServerAction } from 'next/dist/server/lib/server-action-request-meta';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,38 +7,32 @@ vi.mock('next-intl/middleware', async () => {
     return { default: () => () => NextResponse.next() };
 });
 
-vi.mock('@/shared/lib/upstashRateLimit', () => ({
-    getUpstashRatelimit: vi.fn(() => null)
-}));
-
-vi.mock('@/shared/lib/logger', () => ({
-    logger: {
-        error: vi.fn(),
-        warn: vi.fn(),
-        info: vi.fn(),
-        debug: vi.fn()
-    }
-}));
-
-import { logger } from '@/shared/lib/logger';
-import { getUpstashRatelimit } from '@/shared/lib/upstashRateLimit';
-
 import { proxy } from './proxy';
 
-const PAGE_URL = 'http://localhost:3000/en/example-form';
+const PAGE_URL = 'http://localhost:3000/example-form';
 const API_URL = 'http://localhost:3000/api/health';
 const URL_ENCODED = 'application/x-www-form-urlencoded';
 const MULTIPART = 'multipart/form-data; boundary=----proxy-test';
+const WINDOW_LIMIT = 100;
+
+/* The window lives in module state: every test names addresses of its own. */
+let nextAddress = 0;
+const freshAddress = (): string => {
+    nextAddress += 1;
+    return `203.0.113.${String(nextAddress)}`;
+};
 
 const buildRequest = (method: string, url: string, headers: Record<string, string> = {}) =>
-    new NextRequest(url, { method, headers: { 'user-agent': 'proxy-test-actions', ...headers } });
+    new NextRequest(url, { method, headers: { 'user-agent': 'proxy-test', ...headers } });
 
-/* Whether the proxy put the request through the rate limiter; the Upstash `limit` call is the probe. */
-const isRateLimited = async (request: NextRequest): Promise<boolean> => {
-    const limit = vi.fn().mockResolvedValue({ success: true });
-    vi.mocked(getUpstashRatelimit).mockReturnValue({ limit } as never);
-    await proxy(request);
-    return limit.mock.calls.length > 0;
+/* Sends one request more than the window allows and says whether the proxy ever answered 429. */
+const isRateLimited = (request: () => NextRequest): boolean => {
+    for (let i = 0; i <= WINDOW_LIMIT; i++) {
+        if (proxy(request()).status === 429) {
+            return true;
+        }
+    }
+    return false;
 };
 
 /* Requests to a document route, and whether Next runs each one as a Server Action. */
@@ -71,218 +63,115 @@ const PAGE_REQUESTS: [
 
 describe('proxy', () => {
     beforeEach(() => {
-        vi.mocked(getUpstashRatelimit).mockReset();
-        vi.mocked(getUpstashRatelimit).mockReturnValue(null);
-        vi.mocked(logger.error).mockClear();
-        vi.stubEnv('RATE_LIMIT_TRUST_PROXY', 'none');
+        vi.stubEnv('TRUSTED_IP_HEADER', 'x-real-ip');
     });
 
     afterEach(() => {
         vi.unstubAllEnvs();
     });
 
-    it('short-circuits asset-like API paths without applying proxy CSP', async () => {
-        const res = await proxy(
-            new NextRequest('http://localhost:3000/api/chunk.js', {
-                headers: { 'user-agent': 'proxy-test-assets' }
-            })
-        );
-        expect(res.headers.get('content-security-policy')).toBeNull();
-    });
-
-    it('applies nonce-based CSP on API responses in production', async () => {
-        vi.stubEnv('NODE_ENV', 'production');
-        const res = await proxy(
-            new NextRequest('http://localhost:3000/api/health', {
-                headers: { 'user-agent': 'proxy-test-csp' }
-            })
-        );
-        const csp = res.headers.get('content-security-policy');
-        expect(csp).toBeTruthy();
-        expect(csp).toContain("'strict-dynamic'");
-        expect(csp).toContain("'nonce-");
-    });
-
-    it('returns 429 after exceeding the in-memory window', async () => {
-        vi.stubEnv('NODE_ENV', 'development');
-        const ua = 'proxy-test-rl-window-unique';
-        const mk = () =>
-            new NextRequest('http://localhost:3000/api/health', {
-                headers: { 'user-agent': ua }
-            });
-        for (let i = 0; i < 100; i++) {
-            const res = await proxy(mk());
-            expect(res.status).not.toBe(429);
+    it('answers 429 after the window, with a JSON body', async () => {
+        const address = freshAddress();
+        const mk = () => buildRequest('GET', API_URL, { 'x-real-ip': address });
+        for (let i = 0; i < WINDOW_LIMIT; i++) {
+            expect(proxy(mk()).status).not.toBe(429);
         }
-        const blocked = await proxy(mk());
+
+        const blocked = proxy(mk());
+
         expect(blocked.status).toBe(429);
+        await expect(blocked.json()).resolves.toEqual({ error: 'Too many requests' });
     });
 
-    it('uses Upstash when configured', async () => {
-        vi.stubEnv('NODE_ENV', 'development');
-        const limit = vi.fn().mockResolvedValue({ success: true });
-        vi.mocked(getUpstashRatelimit).mockReturnValue({ limit } as never);
-        await proxy(
-            new NextRequest('http://localhost:3000/api/health', {
-                headers: { 'user-agent': 'proxy-test-upstash' }
-            })
+    it('keeps two addresses in two buckets', () => {
+        const first = freshAddress();
+        const second = freshAddress();
+        expect(isRateLimited(() => buildRequest('GET', API_URL, { 'x-real-ip': first }))).toBe(
+            true
         );
-        expect(limit).toHaveBeenCalledTimes(1);
+
+        const res = proxy(buildRequest('GET', API_URL, { 'x-real-ip': second }));
+
+        expect(res.status).not.toBe(429);
+    });
+
+    it('ignores a forged x-forwarded-for: one trusted address is one bucket', () => {
+        const address = freshAddress();
+        let forged = 0;
+
+        const limited = isRateLimited(() => {
+            forged += 1;
+            return buildRequest('GET', API_URL, {
+                'x-real-ip': address,
+                'x-forwarded-for': `198.51.100.${String(forged)}`
+            });
+        });
+
+        expect(limited).toBe(true);
+    });
+
+    it('limits an API path that looks like an asset', () => {
+        const address = freshAddress();
+
+        const limited = isRateLimited(() =>
+            buildRequest('GET', 'http://localhost:3000/api/export.svg', { 'x-real-ip': address })
+        );
+
+        expect(limited).toBe(true);
+    });
+
+    describe('with no trusted header', () => {
+        beforeEach(() => {
+            vi.stubEnv('TRUSTED_IP_HEADER', undefined);
+            vi.stubEnv('VERCEL', undefined);
+        });
+
+        it('does not let visitors with one browser block each other', () => {
+            const limited = isRateLimited(() =>
+                buildRequest('GET', API_URL, { 'user-agent': 'the-same-browser/1.0' })
+            );
+
+            expect(limited).toBe(false);
+        });
+
+        it('gives a forged x-forwarded-for no bucket either', () => {
+            const limited = isRateLimited(() =>
+                buildRequest('GET', API_URL, { 'x-forwarded-for': '198.51.100.77' })
+            );
+
+            expect(limited).toBe(false);
+        });
     });
 
     describe('Server Action rate limit', () => {
-        it.each(PAGE_REQUESTS)('for %s to a page', async (_name, method, headers, run) => {
-            expect(await isRateLimited(buildRequest(method, PAGE_URL, headers))).toBe(run);
+        it.each(PAGE_REQUESTS)('for %s to a page', (_name, method, headers, run) => {
+            const address = freshAddress();
+
+            expect(
+                isRateLimited(() =>
+                    buildRequest(method, PAGE_URL, { ...headers, 'x-real-ip': address })
+                )
+            ).toBe(run);
         });
 
-        it.each(PAGE_REQUESTS)(
-            'agrees with Next on %s to a page',
-            async (_name, method, headers) => {
-                const request = buildRequest(method, PAGE_URL, headers);
+        it.each(PAGE_REQUESTS)('agrees with Next on %s to a page', (_name, method, headers) => {
+            const address = freshAddress();
+            const mk = () => buildRequest(method, PAGE_URL, { ...headers, 'x-real-ip': address });
 
-                expect(await isRateLimited(request)).toBe(getIsPossibleServerAction(request));
-            }
-        );
+            expect(isRateLimited(mk)).toBe(getIsPossibleServerAction(mk()));
+        });
 
         it.each([
             ['a JSON POST', 'POST', { 'content-type': 'application/json' }],
             ['a GET', 'GET', {}]
-        ])('still limits %s to an API route', async (_name, method, headers) => {
-            expect(await isRateLimited(buildRequest(method, API_URL, headers))).toBe(true);
-        });
+        ])('still limits %s to an API route', (_name, method, headers) => {
+            const address = freshAddress();
 
-        it.each([
-            ['a header-less multipart POST', MULTIPART],
-            ['a header-less urlencoded POST', URL_ENCODED]
-        ])('answers %s with 429 once the limiter refuses', async (_name, contentType) => {
-            const limit = vi.fn().mockResolvedValue({ success: false });
-            vi.mocked(getUpstashRatelimit).mockReturnValue({ limit } as never);
-
-            const res = await proxy(
-                buildRequest('POST', PAGE_URL, { 'content-type': contentType })
-            );
-
-            expect(res.status).toBe(429);
-            await expect(res.json()).resolves.toEqual({ error: 'Too many requests' });
-        });
-
-        it('counts a header-less multipart POST in the in-memory window', async () => {
-            const mk = () =>
-                new NextRequest(PAGE_URL, {
-                    method: 'POST',
-                    headers: {
-                        'user-agent': 'proxy-test-form-window-unique',
-                        'content-type': MULTIPART
-                    }
-                });
-            for (let i = 0; i < 100; i++) {
-                const res = await proxy(mk());
-                expect(res.status).not.toBe(429);
-            }
-            const blocked = await proxy(mk());
-            expect(blocked.status).toBe(429);
-        });
-    });
-
-    describe('when Upstash fails', () => {
-        const failUpstash = (error = new Error('upstash down')) => {
-            const limit = vi.fn().mockRejectedValue(error);
-            vi.mocked(getUpstashRatelimit).mockReturnValue({ limit } as never);
-        };
-
-        const loggedHints = () => vi.mocked(logger.error).mock.calls.map((call) => call[2]);
-
-        const failFor = async (forwardedFor: string, error?: Error) => {
-            vi.stubEnv('RATE_LIMIT_TRUST_PROXY', 'first-hop');
-            failUpstash(error);
-            await proxy(
-                new NextRequest(API_URL, {
-                    headers: { 'x-forwarded-for': forwardedFor, 'user-agent': 'proxy-test-hint' }
-                })
-            );
-        };
-
-        it('falls back to the in-memory window and logs each failure', async () => {
-            failUpstash();
-            const mk = () =>
-                new NextRequest(API_URL, {
-                    headers: { 'user-agent': 'proxy-test-fallback-unique' }
-                });
-            for (let i = 0; i < 100; i++) {
-                const res = await proxy(mk());
-                expect(res.status).not.toBe(429);
-            }
-            const blocked = await proxy(mk());
-
-            expect(blocked.status).toBe(429);
-            expect(logger.error).toHaveBeenCalledTimes(101);
-        });
-
-        it.each([
-            ['an IPv4', '203.0.113.7', '203.0.113'],
-            ['an IPv6', '2001:db8:85a3::8a2e:370:7334', '2001:db8']
-        ])('keeps %s client address out of the log', async (_name, address, fragment) => {
-            await failFor(address);
-
-            expect(logger.error).toHaveBeenCalledTimes(1);
-            const logged = JSON.stringify(vi.mocked(logger.error).mock.calls[0]);
-            expect(logged).not.toContain(address);
-            expect(logged).not.toContain(fragment);
-            expect(loggedHints()).toEqual([{ keyHint: expect.stringMatching(/^ip:[0-9a-f]{8}$/) }]);
-        });
-
-        it.each([
-            ['an IPv4', '203.0.113.7', '203.0.113'],
-            ['an IPv6', '2001:db8:85a3::8a2e:370:7334', '2001:db8']
-        ])(
-            'keeps %s client address out of the error text the Upstash client builds',
-            async (_name, address, fragment) => {
-                // @upstash/redis appends the failed command, which holds the key, to its error text.
-                const upstashError = new Error(
-                    `ERR script failed, command was: ["evalsha","c0ffee",1,"app:ratelimit:ip:${address}:42"]`
-                );
-                upstashError.name = 'UpstashError';
-
-                await failFor(address, upstashError);
-
-                const [, logged] = vi.mocked(logger.error).mock.calls[0] ?? [];
-                const { name, message, stack = '' } = logged!;
-                const text = `${message}\n${stack}`;
-                expect(name).toBe('UpstashError');
-                expect(message).toContain('ERR script failed');
-                expect(stack).toContain('ERR script failed');
-                expect(text).not.toContain(address);
-                expect(text).not.toContain(fragment);
-            }
-        );
-
-        it('logs the kind of an anonymous key without the user agent', async () => {
-            failUpstash();
-            await proxy(new NextRequest(API_URL, { headers: { 'user-agent': 'proxy-test-anon' } }));
-
-            expect(loggedHints()).toEqual([
-                { keyHint: expect.stringMatching(/^anon:[0-9a-f]{8}$/) }
-            ]);
-            expect(JSON.stringify(vi.mocked(logger.error).mock.calls[0])).not.toContain(
-                'proxy-test-anon'
-            );
-        });
-
-        it('gives one client the same hint every time and another client a different one', async () => {
-            await failFor('203.0.113.21');
-            await failFor('203.0.113.21');
-            await failFor('203.0.113.22');
-
-            const [first, again, other] = loggedHints();
-            expect(first).toEqual(again);
-            expect(first).not.toEqual(other);
-        });
-
-        it('does not log a bare hash of the key, which trying every address would reverse', async () => {
-            await failFor('203.0.113.9');
-
-            const bare = createHash('sha256').update('ip:203.0.113.9').digest('hex').slice(0, 8);
-            expect(loggedHints()).not.toContainEqual({ keyHint: `ip:${bare}` });
+            expect(
+                isRateLimited(() =>
+                    buildRequest(method, API_URL, { ...headers, 'x-real-ip': address })
+                )
+            ).toBe(true);
         });
     });
 });

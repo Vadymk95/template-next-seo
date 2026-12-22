@@ -27,12 +27,13 @@ const form = { locale: 'en', page: 'exampleForm', path: '/example-form' } as con
 const home = { locale: 'en', page: 'home', path: '' } as const;
 
 describe('buildPageMetadata', () => {
-    it('points the canonical and one alternate per routing locale at the page path', async () => {
+    // The default language has no prefix (`localePrefix: 'as-needed'`), and one language has no hreflang.
+    it('points the canonical at the unprefixed page path and states no hreflang for one language', async () => {
         const metadata = await buildPageMetadata(form);
 
-        expect(metadata.alternates?.canonical).toBe('/en/example-form');
-        expect(metadata.alternates?.languages).toEqual({ en: '/en/example-form' });
-        expect((await buildPageMetadata(home)).alternates?.canonical).toBe('/en');
+        expect(metadata.alternates?.canonical).toBe('/example-form');
+        expect(metadata.alternates?.languages).toBeUndefined();
+        expect((await buildPageMetadata(home)).alternates?.canonical).toBe('/');
     });
 
     // The locale layout owns `title.template`, and Next applies a template to the segments below the
@@ -56,7 +57,7 @@ describe('buildPageMetadata', () => {
             siteName: messages.meta.root.siteName,
             title: messages.meta.exampleForm.title,
             description: messages.meta.exampleForm.description,
-            url: '/en/example-form'
+            url: '/example-form'
         });
         expect(metadata.openGraph).not.toMatchObject({ title: messages.meta.root.titleDefault });
     });
