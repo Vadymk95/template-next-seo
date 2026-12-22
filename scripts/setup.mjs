@@ -1,13 +1,15 @@
 // One-off fork setup: npm run setup -- --name my-app --title "My App"
-// Renames the package and the product title (the site description too), cuts the template's opening
-// from README.md, installs the git hooks (`.npmrc` turns install scripts off), generates the route
-// types the first lint needs, then deletes itself. Refuses a dirty tree.
+// Renames the package (version back to 0.1.0) and the product title (the site description too), cuts the
+// template's opening from README.md, installs the git hooks (`.npmrc` turns install scripts off),
+// generates the route types the first lint needs, then deletes itself. Refuses a dirty tree.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 // The one place that knows where the template states its name and title.
 const OLD_TITLE = 'Next.js SEO Template';
+// A new project is its own product: it starts at this version, not at the template's.
+const NEW_VERSION = '0.1.0';
 // The site description a search engine shows and the social cards carry: it becomes the title too.
 const OLD_DESCRIPTION =
     'Production-ready React/Next.js foundation optimized for SEO and performance';
@@ -34,14 +36,25 @@ if (execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim() 
 // Read everything and check every spot first, so a template that drifted is refused before anything is written.
 const files = new Map();
 const read = (file) => files.get(file) ?? files.set(file, readFileSync(file, 'utf8')).get(file);
-const oldName = JSON.parse(read('package.json')).name;
+const { name: oldName, version: oldVersion } = JSON.parse(read('package.json'));
 const nameKey = (value) => `"name": ${JSON.stringify(value)}`;
 const inJson = (text) => JSON.stringify(text).slice(1, -1);
+const versionKey = (value) => `"version": ${JSON.stringify(value)}`;
+// In the lock the version follows the name (at the root and in packages[""]), so a dependency at the
+// same version is not touched.
+const lockVersion = (indent, version) => `${nameKey(oldName)},\n${indent}${versionKey(version)}`;
 // [file, text now, text after, how many times it must appear]
 const spots = [
     ['package.json', nameKey(oldName), nameKey(name), 1],
+    ['package.json', versionKey(oldVersion), versionKey(NEW_VERSION), 1],
+    ...[' '.repeat(4), ' '.repeat(12)].map((indent) => [
+        'package-lock.json',
+        lockVersion(indent, oldVersion),
+        lockVersion(indent, NEW_VERSION),
+        1
+    ]),
     ['package-lock.json', nameKey(oldName), nameKey(name), 2],
-    ['messages/en.json', inJson(OLD_TITLE), inJson(title), 4],
+    ['messages/en.json', inJson(OLD_TITLE), inJson(title), 5],
     ['messages/en.json', inJson(OLD_DESCRIPTION), inJson(title), 1],
     ['README.md', `# ${OLD_TITLE}\n`, `# ${title}\n`, 1],
     ['README.md', OPENING_START, OPENING_START, 1],

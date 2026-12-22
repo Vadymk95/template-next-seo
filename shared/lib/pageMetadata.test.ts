@@ -41,7 +41,7 @@ describe('buildPageMetadata', () => {
     // page, so it states the whole title; a page below it stays bare for the template to wrap.
     it('states the title of the locale root page in full and leaves a child page bare', async () => {
         expect((await buildPageMetadata(home)).title).toEqual({
-            absolute: messages.meta.root.titleTemplate.replace('%s', messages.meta.home.title)
+            absolute: messages.meta.home.title
         });
         expect((await buildPageMetadata(form)).title).toBe(messages.meta.exampleForm.title);
     });

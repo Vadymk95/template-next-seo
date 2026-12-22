@@ -12,7 +12,7 @@ Press **Use this template**, then choose **Private**. Do not press Fork: a fork 
     npm install && npm run setup -- --name my-app --title "My App"
     ```
 
-    It renames the package and the product title (the site description too) in `messages/en.json`, installs the git hooks (`.npmrc` turns install scripts off, so `npm install` alone installs none), generates the route types, then deletes itself. It refuses a dirty working tree. Review `git diff`, then commit.
+    It renames the package (version back to 0.1.0) and the product title (the site description too) in `messages/en.json`, installs the git hooks (`.npmrc` turns install scripts off, so `npm install` alone installs none), generates the route types, then deletes itself. It refuses a dirty working tree. Review `git diff`, then commit.
 
 <!-- template:end -->
 
@@ -42,7 +42,7 @@ npm run test:e2e     # Playwright, Chromium, against the last build (npm run bui
 npm run verify       # the whole check
 ```
 
-The steps of `verify` are the script in `package.json`. CI also runs `npm run audit`. Hooks: lint-staged on commit, commitlint on the message, `verify` on push.
+The steps of `verify` are the script in `package.json`. If the port of the browser tests is busy: `PORT=<n> npm run test:e2e`. CI also runs `npm run audit`. Hooks: lint-staged on commit, commitlint on the message, `verify` on push.
 
 ## NEXT_PUBLIC_APP_URL
 
