@@ -26,6 +26,23 @@ test.describe('i18n SSR routing', () => {
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     });
 
+    // The first HTML of an unknown address, read without a script: a crawler and a screen reader's
+    // first pass see this document, not the one the browser draws later.
+    for (const path of ['/no-such-page', `/${routing.defaultLocale}/no-such-page`, '/a/b/c.txt']) {
+        test(`the raw answer for ${path} is a 404 document with a language, one h1 and noindex`, async ({
+            request
+        }) => {
+            const response = await request.get(path);
+            const html = await response.text();
+            expect(response.status()).toBe(404);
+            expect(html).toMatch(new RegExp(`<html[^>]*\\slang="${routing.defaultLocale}"`));
+            expect(html.match(/<h1[\s>]/g) ?? []).toHaveLength(1);
+            const robots = html.match(/<meta name="robots"[^>]*>/g) ?? [];
+            expect(robots).toHaveLength(1);
+            expect(robots[0]).toContain('noindex');
+        });
+    }
+
     // Every page, in every language, is in the XML.
     test('sitemap.xml lists every route once per language, with hreflang only for several', async ({
         request
