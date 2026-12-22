@@ -15,10 +15,10 @@ const publicEnvSchema = z.object({
     NEXT_PUBLIC_APP_URL: isProduction
         ? z
               .url({
-                  error: 'NEXT_PUBLIC_APP_URL is required in production (drives metadataBase / sitemap / robots / hreflang).'
+                  error: 'NEXT_PUBLIC_APP_URL is required in production as a full URL, because the sitemap, robots.txt and page metadata carry it: set it where the build runs, in the environment settings of your host or as NEXT_PUBLIC_APP_URL=https://example.com npm run build.'
               })
               .refine((value) => !value.includes('localhost') && !value.includes('127.0.0.1'), {
-                  error: 'NEXT_PUBLIC_APP_URL must not be localhost / 127.0.0.1 in production: set the public origin (e.g. https://example.com).'
+                  error: 'NEXT_PUBLIC_APP_URL must not be localhost in production, because that origin would reach crawlers in the sitemap, robots.txt and page metadata: set your public origin where the build runs, in the environment settings of your host or as NEXT_PUBLIC_APP_URL=https://example.com npm run build.'
               })
         : z.url().default('http://localhost:3000')
 });
@@ -30,9 +30,13 @@ export type PublicEnv = z.infer<typeof publicEnvSchema>;
  * NEXT_PUBLIC_* is inlined for the client bundle where imported from client files.
  */
 export function getPublicEnv(): PublicEnv {
-    return publicEnvSchema.parse({
+    const result = publicEnvSchema.safeParse({
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL
     });
+    // The messages above are whole sentences; zod's own `message` is a JSON dump of the issues.
+    if (!result.success)
+        throw new Error(result.error.issues.map((issue) => issue.message).join(' '));
+    return result.data;
 }
 
 export function getAppBaseUrl(): string {

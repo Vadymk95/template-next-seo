@@ -16,6 +16,8 @@ export default defineConfig({
         // resets it, so a test could pass or fail by the order of its neighbours. Reset before each
         // test: a mock a test relies on is configured in that test or in its `beforeEach`.
         mockReset: true,
+        // Half the cores: a run that takes them all starves the rest of the machine.
+        maxWorkers: '50%',
         // Browser specs belong to Playwright. The `include` below is a wildcard, so an agent worktree
         // under the repository root (a full second checkout) would be collected as ours without this.
         exclude: ['**/node_modules/**', '**/e2e/**', '.next/**', '**/.claude/worktrees/**'],
